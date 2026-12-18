@@ -1,6 +1,6 @@
 # İşPanom
 
-Python ve Django ile geliştirilen Türkçe bir Kanban uygulaması. İlk sürümde kayıt, giriş ve çıkış akışları var. Pano, sütun ve kart yönetimi bir sonraki aşama.
+Python ve Django ile geliştirilen Türkçe bir Kanban uygulaması. Kayıt ve girişin ardından pano, sütun ve görev kartları oluşturabilirsin. Kartları tutamaçlarından sürükleyerek veya tutamaç odaktayken yön tuşlarını kullanarak taşıyabilirsin.
 
 ## Yerel geliştirme
 
@@ -16,3 +16,5 @@ python manage.py runserver 127.0.0.1:8000
 ```
 
 Tarayıcıda [İşPanom'u aç](http://127.0.0.1:8000/). Django, oturum açmadan ana sayfaya gelen kullanıcıları giriş ekranına yönlendirir.
+
+Pano listesi boşken **Örnek pano oluştur** düğmesiyle denemek için görevleri hazır bir pano oluşturabilirsin.

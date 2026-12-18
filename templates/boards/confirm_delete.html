@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} | İşPanom{% endblock %}
+{% block content %}
+  <section class="panel" aria-labelledby="delete-title">
+    <h1 id="delete-title">{{ heading }}</h1>
+    <p><strong>{{ object.title }}</strong> silinsin mi?</p>
+    {% if detail %}<p>{{ detail }}</p>{% endif %}
+    <form class="actions" method="post">
+      {% csrf_token %}
+      <button class="danger" type="submit">Sil</button>
+      <a class="button secondary" href="{% url 'board_detail' board.pk %}">Vazgeç</a>
+    </form>
+  </section>
+{% endblock %}

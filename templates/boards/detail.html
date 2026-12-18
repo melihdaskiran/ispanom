@@ -1,0 +1,58 @@
+{% extends "base.html" %}
+{% load static %}
+{% block title %}{{ board.title }} | İşPanom{% endblock %}
+{% block main_class %}workspace board-workspace{% endblock %}
+{% block scripts %}
+  <script defer src="{% static 'ispanom/vendor/sortable-1.15.6.min.js' %}"></script>
+  <script defer src="{% static 'ispanom/board.js' %}"></script>
+{% endblock %}
+{% block content %}
+  <nav class="breadcrumb" aria-label="Sayfa konumu">
+    <a href="{% url 'home' %}">Panolarım</a>
+    <span aria-hidden="true">/</span>
+    <span aria-current="page">{{ board.title }}</span>
+  </nav>
+  <header class="page-heading board-heading">
+    <div>
+      <h1>{{ board.title }}</h1>
+      {% if board.description %}<p>{{ board.description }}</p>{% endif %}
+    </div>
+    <div class="actions">
+      <a class="button secondary" href="{% url 'board_edit' board.pk %}">Panoyu düzenle</a>
+      <a class="button" href="{% url 'column_create' board.pk %}"><span aria-hidden="true">+</span> Sütun ekle</a>
+    </div>
+  </header>
+  <div class="board-status" id="board-status" role="status"></div>
+  <form id="board-token" hidden>{% csrf_token %}</form>
+  <p id="move-help" class="visually-hidden">Kartı taşımak için yön tuşlarını kullan.</p>
+  <div class="kanban" data-board data-move-url="{% url 'card_move' board.pk %}">
+    {% for column in board.columns.all %}
+      <section class="kanban-column" aria-labelledby="column-{{ column.pk }}">
+        <div class="column-header">
+          <div class="column-title">
+            <span class="column-dot" aria-hidden="true"></span>
+            <h2 id="column-{{ column.pk }}">{{ column.title }}</h2>
+            <span class="column-count" data-count>{{ column.cards.all|length }}</span>
+          </div>
+          <a class="icon-button" href="{% url 'column_edit' board.pk column.pk %}" aria-label="{{ column.title }} sütununu düzenle" title="Sütunu düzenle">···</a>
+        </div>
+        <ul class="card-list" data-column="{{ column.pk }}">
+          {% for card in column.cards.all %}
+            <li class="task-card" data-card="{{ card.pk }}">
+              <a class="task-card-content" href="{% url 'card_edit' board.pk card.pk %}">
+                <strong>{{ card.title }}</strong>
+                {% if card.description %}<span>{{ card.description|truncatechars:135 }}</span>{% endif %}
+              </a>
+              <button type="button" class="icon-button drag-handle" hidden aria-label="{{ card.title }} kartını taşı" aria-describedby="move-help" title="Kartı taşı">
+                <span class="handle-dots" aria-hidden="true"></span>
+              </button>
+            </li>
+          {% endfor %}
+        </ul>
+        <a class="add-card" href="{% url 'card_create' board.pk column.pk %}" aria-label="{{ column.title }} sütununa kart ekle"><span aria-hidden="true">+</span> Kart ekle</a>
+      </section>
+    {% empty %}
+      <div class="empty-state"><h2>Henüz sütun yok</h2><p>Kart eklemek için bir sütun oluştur.</p></div>
+    {% endfor %}
+  </div>
+{% endblock %}

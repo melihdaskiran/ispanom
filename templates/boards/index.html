@@ -1,0 +1,35 @@
+{% extends "base.html" %}
+{% block title %}Panolarım | İşPanom{% endblock %}
+{% block main_class %}workspace{% endblock %}
+{% block content %}
+  <header class="page-heading">
+    <h1>Panolarım</h1>
+    <a class="button" href="{% url 'board_create' %}"><span aria-hidden="true">+</span> Yeni pano</a>
+  </header>
+  {% if boards %}
+    <ul class="board-grid">
+      {% for board in boards %}
+        <li>
+          <a class="board-tile" href="{% url 'board_detail' board.pk %}">
+            <span class="tile-art" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="tile-body">
+              <strong>{{ board.title }}</strong>
+              {% if board.description %}<span>{{ board.description|truncatechars:100 }}</span>{% endif %}
+              <small>{{ board.card_count }} kart</small>
+            </span>
+          </a>
+        </li>
+      {% endfor %}
+    </ul>
+  {% else %}
+    <section class="empty-state" aria-labelledby="empty-title">
+      <span class="tile-art empty-art" aria-hidden="true"><span></span><span></span><span></span></span>
+      <h2 id="empty-title">Henüz panon yok</h2>
+      <p>İlk panonu oluşturabilir veya örnek görevlerle başlayabilirsin.</p>
+      <form action="{% url 'demo_board' %}" method="post">
+        {% csrf_token %}
+        <button class="secondary" type="submit">Örnek pano oluştur</button>
+      </form>
+    </section>
+  {% endif %}
+{% endblock %}

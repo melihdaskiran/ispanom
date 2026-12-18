@@ -6,20 +6,28 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block title %}İşPanom{% endblock %}</title>
   <link rel="stylesheet" href="{% static 'ispanom/site.css' %}">
+  {% block scripts %}{% endblock %}
 </head>
 <body>
   <header class="site-header">
     <div class="header-inner">
-      <a class="brand" href="{% url 'home' %}">İşPanom</a>
+      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span>İşPanom</a>
       {% if user.is_authenticated %}
-        <form method="post" action="{% url 'logout' %}">
-          {% csrf_token %}
-          <button class="secondary" type="submit">Çıkış yap</button>
-        </form>
+        <nav class="header-nav" aria-label="Ana menü">
+          <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Panolarım</a>
+        </nav>
+        <div class="account">
+          <span class="account-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
+          <span class="account-name">{{ user.get_username }}</span>
+          <form method="post" action="{% url 'logout' %}">
+            {% csrf_token %}
+            <button class="secondary small" type="submit">Çıkış yap</button>
+          </form>
+        </div>
       {% endif %}
     </div>
   </header>
-  <main>
+  <main class="{% block main_class %}page-centered{% endblock %}">
     {% block content %}{% endblock %}
   </main>
 </body>

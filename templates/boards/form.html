@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% block title %}{{ heading }} | İşPanom{% endblock %}
+{% block content %}
+  <section class="panel" aria-labelledby="form-title">
+    <h1 id="form-title">{{ heading }}</h1>
+    <form class="auth-form" method="post">
+      {% csrf_token %}
+      {{ form.as_div }}
+      <div class="actions">
+        <button type="submit">{{ action }}</button>
+        <a class="button secondary" href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'home' %}{% endif %}">Vazgeç</a>
+      </div>
+    </form>
+    {% if delete_route %}
+      <div class="form-tools">
+        {% if delete_route == 'column_delete' %}
+          <form class="actions" method="post" action="{% url 'column_move' board.pk object.pk %}">
+            {% csrf_token %}
+            <button class="secondary small" type="submit" name="direction" value="left">← Sola taşı</button>
+            <button class="secondary small" type="submit" name="direction" value="right">Sağa taşı →</button>
+          </form>
+        {% endif %}
+        {% if delete_route == 'board_delete' %}
+          <a class="danger-link" href="{% url delete_route board.pk %}">Panoyu sil</a>
+        {% elif delete_route == 'column_delete' %}
+          <a class="danger-link" href="{% url delete_route board.pk object.pk %}">Sütunu sil</a>
+        {% else %}
+          <a class="danger-link" href="{% url delete_route board.pk object.pk %}">Kartı sil</a>
+        {% endif %}
+      </div>
+    {% endif %}
+  </section>
+{% endblock %}
