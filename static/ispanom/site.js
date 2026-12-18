@@ -47,9 +47,8 @@ if (query) {
   }
 }
 
-const menus = document.querySelectorAll("details.dropdown");
 function closeMenus(except) {
-  menus.forEach((menu) => {
+  document.querySelectorAll("details.dropdown").forEach((menu) => {
     if (menu !== except) menu.open = false;
   });
 }
@@ -70,17 +69,17 @@ document.addEventListener("keydown", (event) => {
   if (event.key.toLowerCase() === "n") document.querySelector("#new-card")?.click();
 });
 
-menus.forEach((menu) => {
-  menu.addEventListener("toggle", () => {
-    if (!menu.open) return;
-    closeMenus(menu);
-    const panel = menu.querySelector(".menu");
-    panel.style.translate = "";
-    const { left, right } = panel.getBoundingClientRect();
-    const shift = Math.max(12 - left, Math.min(0, document.documentElement.clientWidth - 12 - right));
-    panel.style.translate = shift + "px";
-  });
-});
+document.addEventListener("toggle", (event) => {
+  const menu = event.target;
+  if (!menu.matches("details.dropdown")) return;
+  if (!menu.open) return;
+  closeMenus(menu);
+  const panel = menu.querySelector(".menu");
+  panel.style.translate = "";
+  const { left, right } = panel.getBoundingClientRect();
+  const shift = Math.max(12 - left, Math.min(0, document.documentElement.clientWidth - 12 - right));
+  panel.style.translate = shift + "px";
+}, true);
 document.addEventListener("click", (event) => closeMenus(event.target.closest(".dropdown")));
 document.addEventListener("focusin", (event) => closeMenus(event.target.closest(".dropdown")));
 document.querySelector("#open-help").addEventListener("click", () => help.showModal());

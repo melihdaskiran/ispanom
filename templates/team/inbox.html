@@ -1,0 +1,36 @@
+{% extends "base.html" %}
+{% load studio %}
+{% block title %}Bildirimler | İşPanom{% endblock %}
+{% block main_class %}workspace team-page inbox-page{% endblock %}
+{% block content %}
+  <header class="toolbar">
+    <h1>Bildirimler</h1>
+    {% if alerts %}<form method="post">{% csrf_token %}<button class="btn glass">{% icon 'check-check' %} Tümünü okundu işaretle</button></form>{% endif %}
+  </header>
+  <div class="stack" id="inbox">
+    {% for invite in invites %}
+      <section class="panel">
+        <h2>{{ invite.space.name }}</h2>
+        <p>{{ invite.invited_by.username }} seni bu çalışma alanına davet etti. Rolün <strong>{{ invite.get_role_display }}</strong> olacak.</p>
+        <form method="post" action="{% url 'respond' invite.pk %}" class="team-row">{% csrf_token %}
+          <button class="btn primary" name="action" value="accept">Kabul et</button>
+          <button class="btn secondary" name="action" value="decline">Reddet</button>
+        </form>
+      </section>
+    {% endfor %}
+    {% if alerts %}
+      <section class="panel">
+        <h2>Son hareketler</h2>
+        {% for alert in alerts %}
+          <a href="{% url 'card_edit' alert.card.column.board_id alert.card_id %}" data-dialog class="team-row row-link">
+            <span class="team-symbol {% if alert.read %}muted{% endif %}">{% icon 'bell' %}</span>
+            <span class="grow">{% if not alert.read %}<span class="sr">Okunmadı</span>{% endif %}{{ alert.message }}<small>{{ alert.card.column.board.title }} · {{ alert.card.title }} · {{ alert.created_at|elapsed }}</small></span>
+            {% icon 'arrow-right' %}
+          </a>
+        {% endfor %}
+      </section>
+    {% elif not invites %}
+      <section class="panel"><h2>Henüz bildirim yok</h2><p>Davetleri, sana atanan kartları, yorumları ve dosyaları burada göreceksin.</p></section>
+    {% endif %}
+  </div>
+{% endblock %}

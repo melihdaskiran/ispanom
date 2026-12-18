@@ -1,0 +1,16 @@
+{% load studio %}
+<section class="discussion" data-thread="{% url 'card_edit' board.pk object.pk %}">
+  <h2>Yorumlar ve dosyalar</h2>
+  {% if editable %}
+    <form class="composer" action="{% url 'post_activity' board.pk object.pk %}" method="post" enctype="multipart/form-data">
+      {% csrf_token %}
+      <textarea name="body" placeholder="Yorum yaz…" aria-label="Yorum" maxlength="2000" rows="2"></textarea>
+      <div class="team-row">
+        <label class="file-pick">{% icon 'paperclip' %}<span>Dosya ekle · 5 MB</span><input type="file" name="attachment"></label>
+        <button class="btn primary">{% icon 'send' %} Gönder</button>
+      </div>
+      <div role="alert"></div>
+    </form>
+  {% endif %}
+  {% include "team/thread.html" %}
+</section>

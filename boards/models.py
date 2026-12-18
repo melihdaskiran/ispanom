@@ -3,6 +3,8 @@ from django.db import models
 
 
 class Board(models.Model):
+    space = models.ForeignKey("Workspace", on_delete=models.CASCADE, related_name="boards", null=True)
+    revision = models.PositiveBigIntegerField(default=0)
     owner = models.ForeignKey(
         settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="boards", null=True
     )
@@ -59,6 +61,16 @@ class Card(models.Model):
     position = models.PositiveIntegerField()
     label = models.CharField("Etiket", choices=LABELS, blank=True, max_length=20)
     cover = models.CharField("Kapak", choices=COVERS, blank=True, max_length=1)
+    version = models.PositiveBigIntegerField(default=0)
+    assigned_to = models.ForeignKey(
+        settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, related_name="tasks", null=True, blank=True,
+        verbose_name="Sorumlu",
+    )
+
+    @property
+    def responsible(self):
+        return self.assigned_to.username if self.assigned_to_id else self.assignee
+
     assignee = models.CharField("Sorumlu", max_length=64, blank=True)
     due_date = models.DateField("Son tarih", blank=True, null=True)
     checklist = models.TextField("Kontrol listesi", blank=True, max_length=2000)
@@ -74,3 +86,61 @@ class Card(models.Model):
 
     def __str__(self):
         return self.title
+
+
+class Workspace(models.Model):
+    revision = models.PositiveBigIntegerField(default=0)
+    name = models.CharField("Çalışma alanı adı", max_length=80)
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="owned_spaces")
+
+    def __str__(self):
+        return self.name
+
+    def role_for(self, user):
+        if self.owner_id == user.pk:
+            return Role.ADMIN
+        return self.members.filter(user=user, accepted=True).values_list("role", flat=True).first()
+
+
+class Role(models.TextChoices):
+    ADMIN = "admin", "Yönetici"
+    EDITOR = "editor", "Editör"
+    VIEWER = "viewer", "Görüntüleyici"
+
+
+class Membership(models.Model):
+    space = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="members")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="memberships")
+    role = models.CharField(max_length=10, choices=Role.choices)
+    accepted = models.BooleanField(default=False)
+    invited_by = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True, related_name="+")
+
+    class Meta:
+        constraints = [
+            models.UniqueConstraint(fields=["space", "user"], name="one_membership_per_space")
+        ]
+
+
+class Activity(models.Model):
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="activity")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+    body = models.TextField(max_length=2000, blank=True)
+    filename = models.CharField(max_length=255, blank=True)
+    size = models.PositiveIntegerField(default=0)
+    attachment = models.BinaryField(null=True)
+
+    class Meta:
+        ordering = ["-pk"]
+
+
+class Notification(models.Model):
+    recipient = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="notifications")
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="notifications")
+    message = models.CharField(max_length=220)
+    created_at = models.DateTimeField(auto_now_add=True)
+    read = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ["-pk"]
+        indexes = [models.Index(fields=["recipient", "read"])]

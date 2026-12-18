@@ -1,14 +1,39 @@
 from datetime import timedelta
 
+from django.contrib.auth import get_user_model
 from django.db import transaction
+from django.db.models import Q
 from django.utils import timezone
 
-from .models import Board, Card
+from .models import Board, Card, Role, Workspace
+
+
+def spaces_for(user, roles=Role.values):
+    if not user.is_authenticated:
+        return Workspace.objects.none()
+    accepted = user.memberships.filter(accepted=True, role__in=roles)
+    return Workspace.objects.filter(Q(owner=user) | Q(pk__in=accepted.values("space_id")))
+
+
+def participants(board):
+    users = get_user_model().objects.filter(is_active=True)
+    if not board.space_id:
+        return users.filter(pk=board.owner_id)
+    members = board.space.members.filter(accepted=True)
+    return users.filter(Q(pk=board.space.owner_id) | Q(pk__in=members.values("user_id")))
+
+
+def board_role(board, user):
+    if not board.space_id:
+        return Role.ADMIN
+    return board.space.role_for(user)
 
 
 def user_boards(request):
     if request.user.is_authenticated:
-        return request.user.boards.all()
+        return Board.objects.filter(
+            Q(owner=request.user, space=None) | Q(space__in=spaces_for(request.user))
+        )
     if request.session.get("guest_workspace"):
         return Board.objects.filter(guest_session_id=request.session.session_key, owner=None)
     return Board.objects.none()

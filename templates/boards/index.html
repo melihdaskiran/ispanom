@@ -6,7 +6,10 @@
 {% block content %}
   <header class="toolbar">
     <h1>Panolarım</h1>
+    <div class="team-actions">
+      {% if user.is_authenticated %}<a class="btn glass" href="{% url 'spaces' %}">{% icon 'users' %} Çalışma alanları</a>{% endif %}
     <a class="btn primary" href="{% url 'board_create' %}" data-dialog>{% icon 'plus' %} Yeni pano</a>
+    </div>
   </header>
   {% if boards %}
     <ul class="board-grid">
@@ -17,7 +20,7 @@
             <span class="tile-body">
               <strong>{{ board.title }} {% if board.favorite %}{% icon 'star' %}{% endif %}</strong>
               {% if board.description %}<span>{{ board.description|truncatechars:100 }}</span>{% endif %}
-              <small>{% icon 'columns-3' %} {{ board.card_count }} kart</small>
+              <small>{% icon 'columns-3' %} {{ board.card_count }} kart{% if board.space %} · {{ board.space.name }}{% elif user.is_authenticated %} · Kişisel{% endif %}</small>
             </span>
           </a>
         </li>

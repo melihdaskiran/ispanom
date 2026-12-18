@@ -1,0 +1,76 @@
+{% extends "base.html" %}
+{% load studio %}
+{% block title %}{{ space.name }} | İşPanom{% endblock %}
+{% block main_class %}workspace team-page{% endblock %}
+{% block content %}
+  <header class="toolbar">
+    <div><a class="crumb" href="{% url 'spaces' %}">{% icon 'arrow-left' %} Çalışma alanları</a><h1>{{ space.name }}</h1></div>
+    {% if admin %}<a class="btn primary" data-dialog href="{% url 'board_create' %}?space={{ space.pk }}">{% icon 'plus' %} Yeni pano</a>{% endif %}
+  </header>
+  <div class="team-grid" data-space="{{ space.pk }}" data-revision="{{ space.revision }}" data-admin="{{ admin|yesno:'yes,no' }}">
+    <div class="stack">
+      <section class="panel">
+        <div id="space-boards">
+        <h2>Ekip panoları</h2>
+        {% for board in space.boards.all %}
+          <a class="team-row row-link" href="{% url 'board_detail' board.pk %}">
+            <span class="mini-art"></span><span class="grow">{{ board.title }}</span>{% icon 'arrow-right' %}
+          </a>
+        {% empty %}<p>Bu alanda henüz pano yok.</p>{% endfor %}
+        </div>
+        {% if personal %}
+          <details class="share">
+            <summary>Kişisel bir panoyu ekibe taşı</summary>
+            <p>Kartlar, yorumlar ve dosyalar tüm üyelere açılır. Bu işlem geri alınamaz.</p>
+            <form method="post" action="{% url 'share' space.pk %}" class="stack">
+              {% csrf_token %}
+              <select name="board" required aria-label="Kişisel pano"><option value="">Pano seç</option>
+                {% for board in personal %}<option value="{{ board.pk }}">{{ board.title }}</option>{% endfor %}
+              </select>
+              <button class="btn secondary">Taşı ve paylaş</button>
+            </form>
+          </details>
+        {% endif %}
+      </section>
+      {% if admin %}
+        <section class="panel">
+          <h2>Üye davet et</h2>
+          <p>Davet, kayıtlı kullanıcının bildirimlerinde görünür.</p>
+          <form class="fields" action="{% url 'invite' space.pk %}" method="post">
+            {% csrf_token %}
+            {% for field in form %}<div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>{% endfor %}
+            <button class="btn primary wide">{% icon 'send' %} Davet gönder</button>
+          </form>
+        </section>
+      {% endif %}
+    </div>
+    <section class="panel" id="members">
+      <h2>Üyeler</h2>
+      <div class="team-row">{% avatar space.owner.username %}<strong class="grow">{{ space.owner.username }}</strong><span class="pill">Alan sahibi</span></div>
+      {% for member in members %}
+        <div class="team-row">
+          {% avatar member.user.username %}
+          <span class="grow"><strong>{{ member.user.username }}</strong><small>{% if not member.accepted %}Davet bekliyor · {% endif %}{{ member.get_role_display }}</small></span>
+          {% if admin and member.role != 'admin' or space.owner == user %}
+            <details class="manage">
+              <summary class="icon-btn" aria-label="{{ member.user.username }} üyeliğini yönet">{% icon 'ellipsis' %}</summary>
+              <form method="post" class="team-row" action="{% url 'member' space.pk member.pk %}">
+                {% csrf_token %}
+                <select name="role" aria-label="Yeni rol">
+                  {% for value, label in roles %}<option value="{{ value }}" {% if member.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+                </select>
+                <button class="btn secondary">Kaydet</button>
+                <button class="danger-link" name="action" value="remove">{% if member.accepted %}Üyeyi çıkar{% else %}Daveti iptal et{% endif %}</button>
+              </form>
+            </details>
+          {% endif %}
+        </div>
+      {% endfor %}
+      <div class="role-guide">
+        <strong>Yönetici</strong> panoları ve üyeleri yönetir.<br>
+        <strong>Editör</strong> sütunları ve kartları düzenler, yorum ve dosya ekler.<br>
+        <strong>Görüntüleyici</strong> panoları ve ekleri inceleyebilir.
+      </div>
+    </section>
+  </div>
+{% endblock %}

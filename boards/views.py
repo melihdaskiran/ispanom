@@ -2,17 +2,19 @@ import json
 from contextlib import nullcontext
 
 from django.contrib import messages
+from django.core.exceptions import PermissionDenied
 from django.db import transaction
-from django.db.models import Count, Max
+from django.db.models import Count, Max, Prefetch
 from django.http import HttpResponseBadRequest, JsonResponse
 from django.shortcuts import get_object_or_404, redirect, render
 from django.urls import reverse, reverse_lazy
 from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, UpdateView
 
-from .forms import BoardForm, CardForm, ColumnForm
-from .models import Card, Column
-from .workspace import assign_owner, create_sample, user_boards
+from .forms import BoardForm, CardForm, ColumnForm, NewBoardForm
+from .models import Card, Column, Role
+from .team import bump, bump_space, notify_team, thread
+from .workspace import assign_owner, board_role, create_sample, user_boards
 
 
 def get_board(request, board_id, *, lock=False):
@@ -39,18 +41,24 @@ def home(request):
 
 
 def board_index(request):
-    boards = user_boards(request).annotate(card_count=Count("columns__cards"))
+    boards = user_boards(request).select_related("space").annotate(card_count=Count("columns__cards"))
     return render(request, "boards/index.html", {"boards": boards})
 
 
 def board_detail(request, board_id):
-    boards = user_boards(request).prefetch_related("columns__cards")
+    cards = Card.objects.select_related("assigned_to").annotate(activity_count=Count("activity")).order_by("position", "pk")
+    boards = user_boards(request).select_related("space").prefetch_related(
+        Prefetch("columns__cards", queryset=cards)
+    )
     board = get_object_or_404(boards, pk=board_id)
     people = dict.fromkeys(
-        card.assignee for column in board.columns.all()
-        for card in column.cards.all() if card.assignee
+        card.responsible for column in board.columns.all()
+        for card in column.cards.all() if card.responsible
     )
+    role = board_role(board, request.user)
     return render(request, "boards/detail.html", {
+        "admin": role == Role.ADMIN,
+        "editable": role in (Role.ADMIN, Role.EDITOR),
         "board": board,
         "people": list(people),
         "labels": Card.LABELS,
@@ -62,19 +70,32 @@ def board_detail(request, board_id):
 @transaction.atomic
 def favorite_board(request, board_id):
     board = get_board(request, board_id, lock=True)
+    if board_role(board, request.user) != Role.ADMIN:
+        raise PermissionDenied
     board.favorite = not board.favorite
     board.save(update_fields=["favorite"])
+    bump(board)
     return redirect("board_detail", board_id=board.pk)
 
 
 class BoardCreate(CreateView):
-    form_class = BoardForm
+    form_class = NewBoardForm
     template_name = "boards/form.html"
     extra_context = {"heading": "Pano oluştur", "action": "Pano oluştur"}
+
+    def get_form_kwargs(self):
+        return {**super().get_form_kwargs(), "user": self.request.user}
+
+    def get_initial(self):
+        return {"space": self.request.GET.get("space")}
 
     @transaction.atomic
     def form_valid(self, form):
         assign_owner(form.instance, self.request)
+        if space := form.cleaned_data.get("space"):
+            bump_space(space.pk)
+            form.instance.space = space
+            form.instance.owner = space.owner
         response = super().form_valid(form)
         self.object.columns.bulk_create([
             Column(board=self.object, title=title, position=position)
@@ -88,14 +109,26 @@ class BoardCreate(CreateView):
 
 
 class BoardAccess:
+    admin_only = False
+    readable = False
     http_method_names = ["get", "post", "head", "options"]
 
     def dispatch(self, request, *args, **kwargs):
         is_write = request.method == "POST"
         with transaction.atomic() if is_write else nullcontext():
             self.board = get_board(request, kwargs["board_id"], lock=is_write)
+            role = board_role(self.board, request.user)
+            self.editable = role in (Role.ADMIN, Role.EDITOR)
+            if self.admin_only and role != Role.ADMIN:
+                raise PermissionDenied
+            if not self.editable and (is_write or not self.readable):
+                raise PermissionDenied
             response = super().dispatch(request, *args, **kwargs)
             if is_write and response.status_code == 302:
+                if self.admin_only:
+                    bump_space(self.board.space_id)
+                if self.board.pk:
+                    bump(self.board)
                 messages.success(request, self.success_message)
             return response
 
@@ -107,6 +140,7 @@ class BoardAccess:
 
 
 class BoardEdit(BoardAccess, UpdateView):
+    admin_only = True
     success_message = "Pano güncellendi."
     form_class = BoardForm
     template_name = "boards/form.html"
@@ -117,6 +151,7 @@ class BoardEdit(BoardAccess, UpdateView):
 
 
 class BoardDelete(BoardAccess, DeleteView):
+    admin_only = True
     success_message = "Pano silindi."
     template_name = "boards/confirm_delete.html"
     success_url = reverse_lazy("board_index")
@@ -161,11 +196,26 @@ class ColumnDelete(BoardAccess, DeleteView):
 
 
 class CardAccess(BoardAccess):
+    def form_valid(self, form):
+        card = form.instance
+        card.version += 1
+        if card.assigned_to_id:
+            card.assignee = ""
+        response = super().form_valid(form)
+        if card.assigned_to_id and "assigned_to" in form.changed_data:
+            notify_team(card, self.board, self.request.user, "sana bir kart atadı", assignment=True)
+        return response
+
     def get_context_data(self, **kwargs):
         people = Card.objects.filter(column__board=self.board).exclude(assignee="").order_by(
             "assignee"
         ).values_list("assignee", flat=True).distinct()
-        return super().get_context_data(people=people, **kwargs)
+        context = super().get_context_data(people=people, editable=self.editable, **kwargs)
+        if self.object:
+            context["entries"] = thread(self.object)
+            if not self.editable:
+                context["heading"] = "Kart ayrıntıları"
+        return context
 
     def get_form_kwargs(self):
         return {**super().get_form_kwargs(), "board": self.board}
@@ -187,6 +237,7 @@ class CardCreate(CardAccess, CreateView):
 
 
 class CardEdit(CardAccess, UpdateView):
+    readable = True
     success_message = "Kart güncellendi."
     form_class = CardForm
     template_name = "boards/form.html"
@@ -214,6 +265,8 @@ class CardDelete(BoardAccess, DeleteView):
 @transaction.atomic
 def move_card(request, board_id):
     board = get_board(request, board_id, lock=True)
+    if board_role(board, request.user) not in (Role.ADMIN, Role.EDITOR):
+        raise PermissionDenied
     try:
         data = json.loads(request.body)
         card_id, column_id, index = (data[key] for key in ("card", "column", "index"))
@@ -234,9 +287,11 @@ def move_card(request, board_id):
         updated = source_cards + target_cards
 
     card.column = target
+    card.version += 1
     for position, item in enumerate(target_cards):
         item.position = position
-    Card.objects.bulk_update(updated, ["column", "position"])
+    Card.objects.bulk_update(updated, ["column", "position", "version"])
+    bump(board)
     return JsonResponse({"position": card.position})
 
 
@@ -244,6 +299,8 @@ def move_card(request, board_id):
 @transaction.atomic
 def move_column(request, board_id, pk):
     board = get_board(request, board_id, lock=True)
+    if board_role(board, request.user) not in (Role.ADMIN, Role.EDITOR):
+        raise PermissionDenied
     direction = request.POST.get("direction")
     if direction not in ("left", "right"):
         return HttpResponseBadRequest()
@@ -256,6 +313,7 @@ def move_column(request, board_id, pk):
         for position, item in enumerate(columns):
             item.position = position
         Column.objects.bulk_update(columns, ["position"])
+        bump(board)
     return redirect("board_detail", board_id=board.pk)
 
 

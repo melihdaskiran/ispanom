@@ -10,16 +10,19 @@
 {% block content %}
 <header class="toolbar">
   <div class="title-group">
-    <h1>{{ board.title }}</h1>
+    <div class="board-heading">
+      {% if board.space_id %}<a class="crumb" href="{% url 'space' board.space_id %}">{% icon 'users' %} {{ board.space.name }} {% icon 'arrow-right' %}</a>{% endif %}
+      <h1>{{ board.title }}</h1>
+    </div>
     <form id="board-token" method="post" action="{% url 'board_favorite' board.pk %}">
       {% csrf_token %}
-      <button class="icon-btn star" aria-pressed="{{ board.favorite|yesno:'true,false' }}" aria-label="Favori pano" title="{{ board.favorite|yesno:'Favorilerden çıkar,Favorilere ekle' }}">{% icon 'star' %}</button>
+      {% if admin %}<button class="icon-btn star" aria-pressed="{{ board.favorite|yesno:'true,false' }}" aria-label="Favori pano" title="{{ board.favorite|yesno:'Favorilerden çıkar,Favorilere ekle' }}">{% icon 'star' %}</button>{% endif %}
     </form>
     <details class="dropdown board-menu">
       <summary class="icon-btn" aria-label="Pano seçenekleri" title="Pano seçenekleri">{% icon 'ellipsis' %}</summary>
       <div class="menu">
-        <a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>
-        <a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>
+        {% if admin %}<a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>{% endif %}
+        {% if editable %}<a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>{% endif %}
         <button type="button" data-background aria-pressed="false">{% icon 'image' %} Sade arka plan</button>
       </div>
     </details>
@@ -68,13 +71,13 @@
         <button type="reset" class="btn secondary">Filtreleri temizle</button>
       </form>
     </details>
-    {% with first=board.columns.all.0 %}
+    {% if editable %}{% with first=board.columns.all.0 %}
       {% if first %}
         <a href="{% url 'card_create' board.pk first.pk %}" data-dialog id="new-card" class="btn primary">{% icon 'plus' %} Yeni kart</a>
       {% else %}
         <a href="{% url 'column_create' board.pk %}" data-dialog class="btn primary">{% icon 'plus' %} Sütun ekle</a>
       {% endif %}
-    {% endwith %}
+    {% endwith %}{% else %}<span class="pill">{% icon 'eye' %} Salt okunur</span>{% endif %}
   </div>
   {% if board.description %}<p class="board-description">{{ board.description }}</p>{% endif %}
 </header>
@@ -83,7 +86,7 @@
   <button type="button" id="clear-query">{% icon 'x' %} Tümünü göster</button>
 </div>
 <p id="move-help" class="sr">Kartı yön tuşlarıyla taşı.</p>
-<div class="kanban" data-board="{{ board.pk }}" data-move-url="{% url 'card_move' board.pk %}">
+<div class="kanban" data-editable="{{ editable|yesno:'yes,no' }}" data-revision="{{ board.revision }}" data-board="{{ board.pk }}" data-move-url="{% url 'card_move' board.pk %}">
   {% for column in board.columns.all %}
     <section class="column" aria-labelledby="column-{{ column.pk }}">
       <header class="column-header">
@@ -95,37 +98,38 @@
         </span>
         <h2 id="column-{{ column.pk }}">{{ column.title }}</h2>
         <span class="count" data-count>{{ column.cards.all|length }}</span>
-        <a class="icon-btn" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa yeni kart" title="Yeni kart">{% icon 'plus' %}</a>
-        <a class="icon-btn" href="{% url 'column_edit' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununu düzenle" title="Sütunu düzenle">{% icon 'ellipsis' %}</a>
+        {% if editable %}<a class="icon-btn" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa yeni kart" title="Yeni kart">{% icon 'plus' %}</a>
+        <a class="icon-btn" href="{% url 'column_edit' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununu düzenle" title="Sütunu düzenle">{% icon 'ellipsis' %}</a>{% endif %}
       </header>
       <ul class="card-list" data-column="{{ column.pk }}">
         {% for card in column.cards.all %}
-          <li class="task" data-card="{{ card.pk }}" data-label="{{ card.label }}" data-assignee="{{ card.assignee }}" data-date="{{ card.due_date|date:'Y-m-d' }}">
+          <li class="task" data-card="{{ card.pk }}" data-label="{{ card.label }}" data-assignee="{{ card.responsible }}" data-date="{{ card.due_date|date:'Y-m-d' }}">
             <a class="task-body" href="{% url 'card_edit' board.pk card.pk %}" data-dialog>
               {% if card.cover %}<img loading="lazy" class="cover cover-{{ card.cover }}" src="{% static 'ispanom/art/' %}cover-{{ card.cover }}.webp" alt="">{% endif %}
               <div class="task-info">
                 {% if card.label %}<span class="tag tag-{{ card.label }}">{{ card.get_label_display }}</span>{% endif %}
                 <strong>{{ card.title }}</strong>
                 {% if card.description %}<span class="task-description">{{ card.description }}</span>{% endif %}
-                {% if card.due_date or card.assignee or card.progress or card.description %}
+                {% if card.due_date or card.responsible or card.progress or card.description or card.activity_count %}
                   <div class="metadata">
                     {% if card.due_date %}<time datetime="{{ card.due_date|date:'Y-m-d' }}" title="{{ card.due_date|date:'j F Y' }}">{% icon 'calendar-days' %} {{ card.due_date|date:"j M" }}</time>{% endif %}
                     {% if card.progress %}<span title="Kontrol listesi">{% icon 'square-check-big' %} {{ card.progress }}</span>{% endif %}
                     {% if card.description %}<span title="Açıklama" aria-label="Açıklama">{% icon 'text-align-start' %}</span>{% endif %}
-                    {% if card.assignee %}{% avatar card.assignee %}{% endif %}
+                    {% if card.activity_count %}<span title="Yorumlar ve dosyalar">{% icon 'message-circle' %} {{ card.activity_count }}</span>{% endif %}
+                    {% if card.responsible %}{% avatar card.responsible %}{% endif %}
                   </div>
                 {% endif %}
               </div>
             </a>
-            <button type="button" class="drag-handle icon-btn" hidden aria-label="{{ card.title }} kartını taşı" aria-describedby="move-help" title="Sürükle veya yön tuşlarını kullan">{% icon 'grip-vertical' %}</button>
+            {% if editable %}<button type="button" class="drag-handle icon-btn" hidden aria-label="{{ card.title }} kartını taşı" aria-describedby="move-help" title="Sürükle veya yön tuşlarını kullan">{% icon 'grip-vertical' %}</button>{% endif %}
           </li>
         {% endfor %}
       </ul>
-      <a class="add-card" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa kart ekle">{% icon 'plus' %} Kart ekle</a>
+      {% if editable %}<a class="add-card" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa kart ekle">{% icon 'plus' %} Kart ekle</a>{% endif %}
     </section>
   {% empty %}
-    <div class="blank"><h2>Henüz sütun yok</h2><p>Kart eklemek için ilk sütununu oluştur.</p></div>
+    <div class="blank"><h2>Henüz sütun yok</h2>{% if editable %}<p>Kart eklemek için ilk sütununu oluştur.</p>{% endif %}</div>
   {% endfor %}
-  {% if board.columns.all %}<a class="new-column" data-dialog href="{% url 'column_create' board.pk %}" title="Sütun ekle" aria-label="Sütun ekle">{% icon 'plus' %}<span>Sütun ekle</span></a>{% endif %}
+  {% if editable and board.columns.all %}<a class="new-column" data-dialog href="{% url 'column_create' board.pk %}" title="Sütun ekle" aria-label="Sütun ekle">{% icon 'plus' %}<span>Sütun ekle</span></a>{% endif %}
 </div>
 {% endblock %}

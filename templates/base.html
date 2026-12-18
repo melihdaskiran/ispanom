@@ -10,6 +10,8 @@
   <link rel="preload" href="{% static 'ispanom/fonts/manrope-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'ispanom/site.css' %}">
   <script defer src="{% static 'ispanom/site.js' %}"></script>
+  <link rel="stylesheet" href="{% static 'ispanom/team.css' %}">
+  {% if user.is_authenticated %}<script defer src="{% static 'ispanom/live.js' %}"></script>{% endif %}
   {% block scripts %}{% endblock %}
 </head>
 <body>
@@ -27,6 +29,7 @@
             <p class="guest-note">Misafir oturumundasın. Panolarını saklamak için giriş yap veya kayıt ol.</p>
           {% endif %}
           <a href="{% url 'board_index' %}">{% icon 'layout-grid' %} Tüm panolar</a>
+          {% if user.is_authenticated %}<a href="{% url 'spaces' %}">{% icon 'users' %} Çalışma alanları</a>{% endif %}
           <a href="{% url 'board_create' %}" data-dialog>{% icon 'plus' %} Yeni pano</a>
           {% if recent_boards %}
             <hr>
@@ -43,6 +46,8 @@
         <button class="icon-btn" id="open-help" aria-label="Yardım ve kısayollar" title="Yardım ve kısayollar">{% icon 'circle-help' %}</button>
         <span class="divider"></span>
         {% if user.is_authenticated %}
+          {% unread user as count %}
+          <a class="icon-btn bell" data-events="{% url 'events' %}" href="{% url 'inbox' %}" aria-label="Bildirimler" title="Bildirimler">{% icon 'bell' %}<span id="badge" {% if not count %}hidden{% endif %}>{{ count }}</span></a>
           <details class="dropdown end">
             <summary>{% avatar user.get_username %}<span class="username">{{ user.get_username }}</span> {% icon 'chevron-down' %}</summary>
             <div class="menu">
@@ -69,6 +74,9 @@
     {% if not user.is_authenticated %}<p>Misafir olarak yaptığın değişiklikler bu tarayıcı oturumuna bağlı. Panolarını saklamak için <a href="{% url 'signup' %}">kayıt ol</a> veya giriş yaparken panolarını aktar.</p>{% endif %}
     <p>Kartı açmak için tıkla, taşımak için sürükle. Dokunmatik ekranda kartı kısa süre basılı tut.</p>
     <p>Kartlara sorumlu adı ekleyebilir ve panodaki profil simgelerine dokunarak görevleri süzebilirsin. Sorumlu adı eklemek pano erişimi vermez.</p>
+    {% if user.is_authenticated %}
+      <p><a href="{% url 'spaces' %}">Çalışma alanları</a> bölümünde ekibini kur. Davetler <a href="{% url 'inbox' %}">Bildirimler</a> ekranına gelir. Paylaşılan panolarda kartları üyelere atayabilirsin.</p>
+    {% endif %}
     <h3>Pano kısayolları</h3>
     <dl class="keys">
       <dt>Kartlarda ara</dt><dd><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></dd>

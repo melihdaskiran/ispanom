@@ -1,8 +1,18 @@
 from django.urls import path
 
-from . import views
+from . import live, team, views
 
 urlpatterns = [
+    path("canli/", live.events, name="events"),
+    path("alanlar/", team.spaces, name="spaces"),
+    path("alanlar/<int:pk>/", team.space_detail, name="space"),
+    path("alanlar/<int:pk>/davet/", team.invite, name="invite"),
+    path("alanlar/<int:pk>/uye/<int:member_id>/", team.change_member, name="member"),
+    path("alanlar/<int:pk>/paylas/", team.share, name="share"),
+    path("davet/<int:pk>/", team.respond, name="respond"),
+    path("bildirimler/", team.inbox, name="inbox"),
+    path("dosya/<int:pk>/", team.download, name="download"),
+    path("panolar/<int:board_id>/kart/<int:pk>/yorum/", team.post_activity, name="post_activity"),
     path("", views.home, name="home"),
     path("panolar/", views.board_index, name="board_index"),
     path("panolar/<int:board_id>/favori/", views.favorite_board, name="board_favorite"),

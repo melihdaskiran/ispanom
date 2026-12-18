@@ -1,0 +1,31 @@
+{% extends "base.html" %}
+{% load studio %}
+{% block title %}Çalışma alanları | İşPanom{% endblock %}
+{% block main_class %}workspace team-page{% endblock %}
+{% block content %}
+  <header class="toolbar"><h1>Çalışma alanları</h1><a href="{% url 'board_index' %}" class="btn glass">{% icon 'layout-grid' %} Panolarım</a></header>
+  <div class="team-grid">
+    <section class="panel">
+      <h2>Ekiplerim</h2>
+      {% for space in spaces %}
+        <a class="team-row row-link" href="{% url 'space' space.pk %}">
+          <span class="team-symbol">{% icon 'users' %}</span>
+          <span class="grow">{{ space.name }}<small>{{ space.boards.count }} pano · {% if space.owner_id == user.pk %}Sahibi{% else %}Üye{% endif %}</small></span>
+          {% icon 'arrow-right' %}
+        </a>
+      {% empty %}
+        <p>Henüz bir ekibe katılmadın. Yeni bir alan oluştur veya bildirimlerinden bir daveti kabul et.</p>
+      {% endfor %}
+    </section>
+    <section class="panel">
+      <h2>Yeni çalışma alanı</h2>
+      <p>Ekibinle paylaşmak istediğin panoları burada bir araya getir.</p>
+      <form method="post" class="stack field">
+        {% csrf_token %}
+        <label for="space-name">Çalışma alanı adı</label>
+        <input id="space-name" name="name" placeholder="Örn. Tasarım ekibi" maxlength="80" required>
+        <button class="btn primary">{% icon 'plus' %} Alan oluştur</button>
+      </form>
+    </section>
+  </div>
+{% endblock %}

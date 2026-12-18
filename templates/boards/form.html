@@ -7,10 +7,22 @@
       <h1 id="editor-title">{{ heading }}</h1>
       <a class="icon-btn" data-close href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'board_index' %}{% endif %}" aria-label="Kapat">{% icon 'x' %}</a>
     </header>
+    {% if delete_route == 'card_delete' and not editable %}
+      <div class="read-card">
+        {% if object.cover %}<img src="{% static 'ispanom/art/' %}cover-{{ object.cover }}.webp" alt="">{% endif %}
+        <h2>{{ object.title }}</h2>
+        <p>{{ object.column.title }}{% if object.label %} · {{ object.get_label_display }}{% endif %}</p>
+        {% if object.responsible %}<p>Sorumlu · {{ object.responsible }}</p>{% endif %}
+        {% if object.due_date %}<p>Son tarih · {{ object.due_date }}</p>{% endif %}
+        <p>{{ object.description|linebreaksbr }}</p>
+        {% if object.checklist %}<strong>Kontrol listesi · {{ object.progress }}</strong><p>{{ object.checklist|linebreaksbr }}</p>{% endif %}
+      </div>
+    {% else %}
     <form class="fields" method="post" action="{{ request.path }}" id="changes">
       {% csrf_token %}
       {{ form.non_field_errors }}
-      {% for field in form %}
+      {% for field in form.hidden_fields %}{{ field }}{{ field.errors }}{% endfor %}
+      {% for field in form.visible_fields %}
         {% if field.name == 'cover' %}
           <fieldset class="wide">
             <legend>Kapak</legend>
@@ -28,6 +40,7 @@
           <div class="field {% if field.name == 'title' or field.name == 'description' or field.name == 'checklist' %}wide{% endif %}">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
+            {% if field.name == 'assigned_to' and object.assignee %}<small>Önceki ad · {{ object.assignee }}</small>{% endif %}
             {{ field.errors }}
           </div>
         {% endif %}
@@ -56,5 +69,9 @@
       <a class="btn secondary" data-close href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'board_index' %}{% endif %}">Vazgeç</a>
       <button class="btn primary" type="submit" form="changes">{{ action }}</button>
     </footer>
+    {% endif %}
+    {% if delete_route == 'card_delete' and user.is_authenticated %}
+      {% include "team/discussion.html" %}
+    {% endif %}
   </section>
 {% endblock %}
