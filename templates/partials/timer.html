@@ -1,0 +1,44 @@
+{% load studio %}
+<button type="button" class="timer-dock" aria-haspopup="dialog" hidden>
+  {% icon 'timer' %}
+  <span><small></small><strong></strong></span>
+  <b></b>
+</button>
+<dialog id="timer" aria-labelledby="timer-title" data-url="{% url 'timer' %}">
+  {% csrf_token %}
+  <header>
+    <div>
+      <small id="timer-board"></small>
+      <h2 id="timer-title">Zaman takibi</h2>
+    </div>
+    <button type="button" class="icon-btn" aria-label="Zamanlayıcıyı küçült" title="Küçült">{% icon 'x' %}</button>
+  </header>
+  <div class="timer-modes" role="group" aria-label="Zamanlayıcı türü">
+    <button data-mode="focus" data-limit="1500000">Pomodoro</button>
+    <button data-mode="clock">Kronometre</button>
+    <button data-mode="break" data-limit="300000">{% icon 'coffee' %} Mola</button>
+  </div>
+  <div class="timer-face">
+    <div>
+      <span id="timer-state"></span>
+      <strong role="timer"></strong>
+      <span id="timer-caption"></span>
+    </div>
+  </div>
+  <div class="timer-actions">
+    <button class="btn primary" data-action="start">{% icon 'play' %} Başlat</button>
+    <button class="btn primary" data-action="pause">{% icon 'pause' %} Duraklat</button>
+    <button class="btn primary" data-action="resume">{% icon 'play' %} Devam et</button>
+    <button class="btn secondary" data-action="finish">{% icon 'square' %} Bitir</button>
+    <button class="btn secondary" id="timer-return">Açık oturuma dön</button>
+  </div>
+  <div id="timer-message" role="status"></div>
+  <div class="timer-stats">
+    <div>Çalışma sürem <strong id="timer-total"></strong></div>
+    <div>Tamamlanan tur <strong id="timer-rounds"></strong></div>
+  </div>
+  <details class="timer-recent">
+    <summary>Son çalışmalarım {% icon 'chevron-down' %}</summary>
+    <ol></ol>
+  </details>
+</dialog>

@@ -5,7 +5,7 @@ from django.db import transaction
 from django.db.models import Q
 from django.utils import timezone
 
-from .models import Board, Card, Role, Workspace
+from .models import Board, Card, Role, WorkSession, Workspace
 
 
 def spaces_for(user, roles=Role.values):
@@ -52,6 +52,11 @@ def assign_owner(board, request):
 
 def claim_guest_boards(request, user):
     if request.session.get("guest_workspace"):
+        # Import saved time without replacing an account's running timer.
+        sessions = WorkSession.objects.filter(guest_session_id=request.session.session_key)
+        for timer in sessions.filter(finished_at=None):
+            timer.finish(timezone.now())
+        sessions.update(user=user, guest_session=None)
         user_boards(request).update(owner=user, guest_session=None)
         del request.session["guest_workspace"]
         request.session.pop("sample_id", None)

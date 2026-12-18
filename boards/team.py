@@ -8,10 +8,12 @@ from django.db import transaction
 from django.db.models import F
 from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
+from django.utils import timezone
 from django.views.decorators.http import require_POST
 
 from .forms import ActivityForm, InviteForm
-from .models import Activity, Board, Card, Notification, Role, Workspace
+from .history import record
+from .models import Activity, Board, Card, Notification, Role, WorkSession, Workspace
 from .workspace import board_role, participants, spaces_for, user_boards
 
 
@@ -110,7 +112,12 @@ def change_member(request, pk, member_id):
     role = request.POST.get("role")
     if space.owner_id != request.user.pk and Role.ADMIN in (member.role, role):
         raise PermissionDenied
-    if request.POST.get("action") == "remove":
+    removing = request.POST.get("action") == "remove"
+    if removing or role == Role.VIEWER:
+        timers = WorkSession.objects.filter(user=member.user, finished_at=None, card__column__board__space=space)
+        for timer in timers:
+            timer.finish(timezone.now())
+    if removing:
         Card.objects.filter(column__board__space=space, assigned_to=member.user).update(
             assigned_to=None, version=F("version") + 1
         )
@@ -143,6 +150,7 @@ def share(request, pk):
     board.space = space
     board.revision += 1
     board.save(update_fields=["space", "revision"])
+    record(request, board, "Pano çalışma alanına taşındı", title=board.title)
     messages.success(request, "Pano çalışma alanına taşındı.")
     return redirect("board_detail", board.pk)
 
@@ -197,6 +205,7 @@ def post_activity(request, board_id, pk):
             filename=upload.name if upload else "", size=upload.size if upload else 0,
             attachment=upload.read() if upload else None,
         )
+        record(request, board, "Dosya eklendi" if upload else "Yorum eklendi", card=card)
         notify_team(card, board, request.user, "dosya ekledi" if upload else "yorum yaptı")
         bump(board)
         if ajax:

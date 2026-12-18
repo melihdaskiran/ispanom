@@ -1,6 +1,8 @@
 from django import forms
+from django.utils import timezone
 
 from .models import Board, Card, Column, Role, Workspace
+from .recurrence import is_completed, next_due
 from .workspace import participants, spaces_for
 
 
@@ -38,6 +40,25 @@ class CardForm(forms.ModelForm):
         start, end = data.get("start_date"), data.get("due_date")
         if start and end and start > end:
             self.add_error("due_date", "Son tarih başlangıç tarihinden önce olamaz.")
+        recurrence = data.get("recurrence")
+        column = data.get("column")
+        if "due_date" in self.changed_data or "recurrence" in self.changed_data:
+            self.instance.recurrence_day = None
+        if recurrence and column:
+            states = [is_completed(col.title) for col in column.board.columns.all()]
+            if not end and not self.has_error("due_date"):
+                self.add_error("due_date", "Tekrarlayan kart için bir son tarih seç.")
+            elif end and not next_due(end, recurrence, timezone.localdate(), self.instance.recurrence_day):
+                self.add_error("due_date", "Bir sonraki tekrar için daha erken bir son tarih seç.")
+            if not any(states):
+                self.add_error("recurrence", "Tekrar için panoya “Tamamlandı” sütunu ekle.")
+            elif all(states):
+                self.add_error("recurrence", "Yeni kart için “Tamamlandı” dışında bir sütun ekle.")
+            elif (
+                self.instance.pk and not self.instance.recurrence
+                and is_completed(self.instance.column.title) and is_completed(column.title)
+            ):
+                self.add_error("recurrence", "Tekrar başlatmak için kartı önce açık bir sütuna taşı.")
         return data
 
     def clean_version(self):
@@ -49,7 +70,11 @@ class CardForm(forms.ModelForm):
 
     class Meta:
         model = Card
-        fields = ["title", "description", "column", "label", "assignee", "assigned_to", "priority", "start_date", "due_date", "cover", "checklist"]
+        fields = [
+            "title", "description", "column", "label", "assignee", "assigned_to", "priority",
+            "start_date", "due_date", "recurrence", "cover", "checklist",
+        ]
+        help_texts = {"recurrence": "“Tamamlandı” sütununa taşınınca bir sonraki kart açılır."}
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Detay ekle…"}),
             "assignee": forms.TextInput(attrs={"list": "assignees", "placeholder": "Ad soyad"}),
@@ -71,6 +96,7 @@ class CardForm(forms.ModelForm):
         self.fields["column"].queryset = board.columns.all()
         self.fields["column"].empty_label = None
         self.fields["label"].choices = [("", "Etiketsiz"), *Card.LABELS]
+        self.fields["recurrence"].choices = [("", "Tekrar yok"), *Card.RECURRENCES]
         self.fields["cover"].choices = [("", "Yok"), *Card.COVERS]
 
 

@@ -1,8 +1,10 @@
 from django.urls import path
 
-from . import live, team, views
+from . import history, live, team, timers, views
 
 urlpatterns = [
+    path("zaman/", timers.timer, name="timer"),
+    path("panolar/<int:board_id>/gecmis/", history.board_history, name="board_history"),
     path("canli/", live.events, name="events"),
     path("alanlar/", team.spaces, name="spaces"),
     path("alanlar/<int:pk>/", team.space_detail, name="space"),

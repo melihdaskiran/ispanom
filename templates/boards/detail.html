@@ -24,6 +24,7 @@
       <div class="menu">
         {% if admin %}<a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>{% endif %}
         {% if editable %}<a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>{% endif %}
+        <a href="{% url 'board_history' board.pk %}">{% icon 'history' %} Aktivite geçmişi</a>
         <button type="button" data-background aria-pressed="false">{% icon 'image' %} Sade arka plan</button>
       </div>
     </details>
@@ -126,6 +127,7 @@
                 {% if card.due_date or card.responsible or card.progress or card.description or card.activity_count %}
                   <div class="metadata">
                     {% if card.due_date %}<time datetime="{{ card.due_date|date:'Y-m-d' }}" title="{{ card.due_date|date:'j F Y' }}">{% icon 'calendar-days' %} {{ card.due_date|date:"j M" }}</time>{% endif %}
+                    {% if card.recurrence %}<span title="{{ card.get_recurrence_display }}" aria-label="{{ card.get_recurrence_display }}">{% icon 'repeat' %}</span>{% endif %}
                     {% if card.progress %}<span title="Kontrol listesi">{% icon 'square-check-big' %} {{ card.progress }}</span>{% endif %}
                     {% if card.description %}<span title="Açıklama" aria-label="Açıklama">{% icon 'text-align-start' %}</span>{% endif %}
                     {% if card.activity_count %}<span title="Yorumlar ve dosyalar">{% icon 'message-circle' %} {{ card.activity_count }}</span>{% endif %}

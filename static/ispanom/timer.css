@@ -1,0 +1,69 @@
+html:not(.has-timer) .timer-launch { display:none; }
+.timer-launch, .timer-dock, #timer header, #timer summary, #timer li, .timer-actions, .timer-modes, .timer-modes button {
+  display:flex; align-items:center; gap:8px;
+}
+.timer-launch {
+  width:100%; background:color-mix(in srgb, var(--blue) 8%, var(--surface)); color:var(--blue);
+  margin-bottom:18px; padding:12px; border-radius:12px; font-weight:800; font-size:14px;
+}
+.timer-launch:hover { box-shadow:inset 0 0 0 1px var(--blue); }
+.timer-launch span { margin-left:auto; color:var(--text); font-weight:600; font-size:12px; }
+.timer-dock {
+  position:fixed; z-index:8; right:var(--gutter); bottom:max(env(safe-area-inset-bottom), 20px);
+  background:#111e39; color:white; gap:14px; min-height:60px; max-width:calc(100vw - 32px);
+  padding:10px 16px; border-radius:18px; box-shadow:0 6px 24px #101d383d; border:1px solid #ffffff38;
+}
+.timer-dock:hover { background:#1b3057; }
+.timer-dock .icon { width:24px; height:24px; color:#a7c5ff; }
+.timer-dock span { min-width:0; text-align:left; }
+.timer-dock strong { display:block; max-width:200px; overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-size:13px; }
+.timer-dock small { display:block; color:#b8cdf7; font-size:11px; font-weight:700; }
+.timer-dock b { font-variant-numeric:tabular-nums; font-size:19px; }
+body:has(.timer-dock:not([hidden])) { padding-bottom:85px; }
+#timer {
+  --tone:var(--blue);
+  width:min(436px, 100%); padding:24px; color:var(--ink); background:var(--surface);
+  background-image:radial-gradient(ellipse at 50% 40%, color-mix(in srgb, var(--tone) 9%, transparent), transparent 63%);
+}
+#timer[data-mode=break] { --tone:#078568; }
+[data-theme=dark] #timer[data-mode=break] { --tone:#57e2b5; }
+#timer header, #timer summary, #timer li { justify-content:space-between; }
+#timer header { align-items:flex-start; }
+#timer small, #timer-state, #timer-caption, .timer-stats, #timer li { color:var(--muted); font-size:13px; font-weight:650; }
+#timer small { overflow-wrap:anywhere; }
+#timer h2 { font-size:21px; margin-top:3px; }
+#timer .icon-btn, .timer-modes { background:var(--surface-soft); }
+.timer-modes { gap:2px; border-radius:13px; padding:4px; margin-top:20px; }
+.timer-modes button { flex:1; gap:5px; padding:9px 3px; justify-content:center; font-size:13px; font-weight:750; color:var(--muted); border-radius:10px; }
+.timer-modes button[aria-pressed=true] { background:var(--surface); color:var(--tone); box-shadow:0 2px 5px #1532691c; }
+.timer-modes button:disabled { cursor:default; }
+.timer-face {
+  display:grid; aspect-ratio:1; width:min(235px, 80%); margin:26px auto; padding:8px; border-radius:50%;
+  background:conic-gradient(var(--tone) var(--arc), color-mix(in srgb, var(--tone) 13%, var(--surface)) 0);
+  box-shadow:0 12px 36px color-mix(in srgb, var(--tone) 10%, transparent);
+}
+.timer-face > div { display:grid; place-content:center; text-align:center; border-radius:inherit; background:var(--surface); }
+.timer-face strong { font-size:clamp(38px, 10vw, 51px); letter-spacing:-.055em; font-variant-numeric:tabular-nums; }
+.timer-face strong.long { font-size:clamp(26px, 8vw, 36px); }
+#timer-state { text-transform:uppercase; letter-spacing:.12em; font-size:11px; color:var(--tone); font-weight:800; }
+.timer-actions button { flex:1; min-height:46px; }
+#timer-message:not(:empty) { font-size:13px; margin-top:12px; text-align:center; color:var(--text); }
+.timer-stats { display:grid; grid-template-columns:1fr 1fr; padding:16px 0 0; margin-top:20px; border-top:1px solid var(--line); text-align:center; }
+.timer-stats div + div { border-left:1px solid var(--line); }
+.timer-stats strong { display:block; font-size:18px; color:var(--ink); margin-top:3px; font-variant-numeric:tabular-nums; }
+.timer-recent { margin-top:14px; padding:10px 14px; background:var(--surface-soft); border-radius:12px; }
+.timer-recent summary { font-size:13px; font-weight:750; }
+.timer-recent[open] .icon { transform:rotate(180deg); }
+.timer-recent ol { margin:0; padding:0; }
+#timer li { margin-top:10px; }
+@media(max-width:480px) {
+  #timer { padding:18px 14px; }
+  .timer-modes button, .timer-stats { font-size:12px; }
+  .timer-actions button { padding-inline:6px; font-size:13px; }
+  .timer-face { width:min(205px, 80%); margin:20px auto; }
+  .timer-dock { right:16px; bottom:16px; }
+}
+@media(max-width:380px) {
+  .timer-launch span, .timer-modes .icon { display:none; }
+  .timer-launch .icon:last-child { margin-left:auto; }
+}

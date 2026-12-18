@@ -1,0 +1,74 @@
+.history-page { max-width: 940px; padding-bottom: 100px; overflow-wrap: anywhere; }
+.history-day, .history-nav, .history-count {
+  background: var(--surface, white);
+  border-radius: 22px;
+  box-shadow: var(--shadow);
+}
+.history-count {
+  padding: 8px 15px;
+  color: var(--blue);
+  font-size: 13px;
+  font-weight: 750;
+}
+.history-day {
+  margin-bottom: 20px;
+  padding: clamp(16px, 3vw, 30px);
+}
+.history-day h2 {
+  display: flex;
+  gap: 9px;
+  align-items: center;
+  font-size: 16px;
+  color: var(--text);
+}
+.history-day h2 .icon { color: var(--blue); }
+.history-day h2 small { margin-left: auto; font-size: 12px; color: var(--muted); }
+.history-day ol { list-style: none; margin: 24px 0 0; padding: 0; }
+.history-day li {
+  display: flex;
+  align-items: flex-start;
+  position: relative;
+  gap: 14px;
+}
+.history-day li:not(:last-child) { padding-bottom: 24px; }
+.history-day li:not(:last-child)::before {
+  content: "";
+  position: absolute;
+  left: 16px;
+  width: 1px;
+  top: 41px;
+  bottom: 8px;
+  background: var(--line);
+}
+.history-event { flex: 1; min-width: 0; color: var(--text); font-size: 14px; }
+.history-meta { display: flex; justify-content: space-between; align-items: baseline; gap: 12px; }
+.history-meta strong { color: var(--ink); font-weight: 800; }
+.history-meta time, .history-event small { color: var(--muted); font-size: 13px; }
+.history-meta time { font-variant-numeric: tabular-nums; flex: none; }
+.history-action { margin: 4px 0; }
+.history-action span, .history-action a { font-weight: 750; margin-left: 6px; }
+.history-action a { color: var(--blue); }
+.history-action a:hover { text-decoration: underline; }
+.history-action .icon { width: 15px; height: 15px; vertical-align: middle; }
+.history-empty { padding-block: 54px; text-align: center; color: var(--muted); }
+.history-empty > .icon { width: 34px; height: 34px; color: var(--blue); }
+.history-empty h2 { justify-content: center; margin: 16px 0 8px; font-size: 20px; }
+.history-nav {
+  display: grid;
+  grid-template-columns: 1fr auto 1fr;
+  align-items: center;
+  justify-items: start;
+  padding: 12px;
+  color: var(--muted);
+  font-size: 14px;
+}
+.history-nav span { grid-column: 2; }
+.history-nav [rel=next] { justify-self: end; }
+@media (max-width: 520px) {
+  .history-page .toolbar { gap: 10px; }
+  .history-count { display: none; }
+  .history-day h2 { font-size: 14px; }
+  .history-day li { gap: 10px; }
+  .history-nav .btn { padding: 0 8px; font-size: 12px; gap: 4px; }
+  .history-action span, .history-action a { display: block; margin: 4px 0 0; }
+}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% load static studio tz %}
+{% block title %}Aktivite geçmişi · {{ board.title }} | İşPanom{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'ispanom/history.css' %}">{% endblock %}
+{% block main_class %}workspace history-page{% endblock %}
+{% block content %}
+<header class="toolbar">
+  <div>
+    <a class="crumb" href="{% url 'board_detail' board.pk %}">{% icon 'arrow-left' %} {{ board.title }}</a>
+    <h1>Aktivite geçmişi</h1>
+  </div>
+  {% if page %}<span class="history-count">{{ page.paginator.count }} hareket</span>{% endif %}
+</header>
+{% get_current_timezone as time_zone %}
+{% regroup page by created_at|date:"j F Y l" as days %}
+{% for day in days %}
+  <section class="history-day">
+    <h2>
+      {% icon 'calendar-days' %} {{ day.grouper }}
+      <small title="{{ time_zone }}">{% if time_zone == "Europe/Istanbul" %}TSİ{% else %}{{ day.list.0.created_at|date:"T" }}{% endif %}</small>
+    </h2>
+    <ol>
+      {% for event in day.list %}
+        <li>
+          {% avatar event.actor_name %}
+          <div class="history-event">
+            <div class="history-meta">
+              <strong>{{ event.actor_name }}</strong>
+              <time datetime="{{ event.created_at|date:'c' }}" title="{{ event.created_at|date:'j F Y H:i:s' }}">{{ event.created_at|date:"H:i" }}</time>
+            </div>
+            <div class="history-action">
+              {{ event.action }}
+              {% if event.card_id %}
+                <a href="{% url 'card_edit' board.pk event.card_id %}" data-dialog>{{ event.title }}&nbsp;{% icon 'arrow-up-right' %}</a>
+              {% elif event.title %}
+                <span>{{ event.title }}</span>
+              {% endif %}
+            </div>
+            {% if event.detail %}<small>{{ event.detail }}</small>{% endif %}
+          </div>
+        </li>
+      {% endfor %}
+    </ol>
+  </section>
+{% empty %}
+  <section class="history-day history-empty">
+    {% icon 'list' %}
+    <h2>Henüz hareket yok</h2>
+    <p>Bu panoda yapılan değişiklikler burada görünecek.</p>
+  </section>
+{% endfor %}
+{% if page.has_other_pages %}
+  <nav class="history-nav" aria-label="Geçmiş sayfaları">
+    {% if page.has_previous %}<a class="btn secondary" rel="prev" href="?sayfa={{ page.previous_page_number }}">{% icon 'arrow-left' %} Daha yeni</a>{% endif %}
+    <span>{{ page.number }} / {{ page.paginator.num_pages }}</span>
+    {% if page.has_next %}<a class="btn secondary" rel="next" href="?sayfa={{ page.next_page_number }}">Daha eski {% icon 'arrow-right' %}</a>{% endif %}
+  </nav>
+{% endif %}
+{% endblock %}

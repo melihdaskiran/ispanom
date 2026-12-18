@@ -137,8 +137,13 @@ function initBoard() {
         }),
       });
       if (!response.ok || response.redirected) throw new Error("Save failed");
-      const { position } = await response.json();
+      const { position, repeated } = await response.json();
       if (position !== index) placeCard(to, card, position);
+      if (repeated) {
+        rememberPosition();
+        location.reload();
+        return;
+      }
       notify("Kart taşındı.");
     } catch {
       placeCard(from, card, oldIndex);

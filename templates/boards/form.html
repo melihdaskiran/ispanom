@@ -13,11 +13,19 @@
         <h2>{{ object.title }}</h2>
         <p>{{ object.column.title }}{% if object.label %} · {{ object.get_label_display }}{% endif %}</p>
         {% if object.responsible %}<p>Sorumlu · {{ object.responsible }}</p>{% endif %}
+        {% if object.priority %}<p>Öncelik · {{ object.get_priority_display }}</p>{% endif %}
+        {% if object.start_date %}<p>Başlangıç tarihi · {{ object.start_date }}</p>{% endif %}
+        {% if object.recurrence %}<p>Tekrar · {{ object.get_recurrence_display }}</p>{% endif %}
         {% if object.due_date %}<p>Son tarih · {{ object.due_date }}</p>{% endif %}
         <p>{{ object.description|linebreaksbr }}</p>
         {% if object.checklist %}<strong>Kontrol listesi · {{ object.progress }}</strong><p>{{ object.checklist|linebreaksbr }}</p>{% endif %}
       </div>
     {% else %}
+    {% if delete_route == 'card_delete' %}
+      <button type="button" class="timer-launch" data-timer-card="{{ object.pk }}" aria-haspopup="dialog">
+        {% icon 'timer' %} Zaman takibi <span>Pomodoro · Kronometre</span>{% icon 'arrow-up-right' %}
+      </button>
+    {% endif %}
     <form class="fields" method="post" action="{{ request.path }}" id="changes">
       {% csrf_token %}
       {{ form.non_field_errors }}
@@ -37,9 +45,10 @@
             {{ field.errors }}
           </fieldset>
         {% else %}
-          <div class="field {% if field.name == 'title' or field.name == 'description' or field.name == 'checklist' %}wide{% endif %}">
+          <div class="field {% if field.name == 'title' or field.name == 'description' or field.name == 'checklist' or field.name == 'recurrence' %}wide{% endif %}">
             <label for="{{ field.id_for_label }}">{{ field.label }}</label>
             {{ field }}
+            {% if field.help_text %}<small id="{{ field.auto_id }}_helptext">{{ field.help_text }}</small>{% endif %}
             {% if field.name == 'assigned_to' and object.assignee %}<small>Önceki ad · {{ object.assignee }}</small>{% endif %}
             {{ field.errors }}
           </div>

@@ -1,6 +1,6 @@
 # İşPanom
 
-İşPanom, Python ve Django ile geliştirilen Türkçe bir Kanban uygulaması. Görevlerini pano veya liste görünümünde takip edebilir, kartları sorumluya, etikete ve son tarihe göre filtreleyebilirsin.
+İşPanom, Python ve Django ile geliştirilen Türkçe bir Kanban uygulaması. Görevlerini pano veya liste görünümünde takip edebilir, kartları sorumluya, etikete, önceliğe ve son tarihe göre filtreleyebilirsin.
 
 ![Tasarım Stüdyosu örnek panosunda dört sütun ve görsel kapaklı görev kartları](pano.webp)
 
@@ -12,6 +12,9 @@ Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı olu�
 - Kartları sürükleyerek taşıyabilirsin. Dokunmatik ekranda sürüklemek için kartı kısa süre basılı tut. Klavyede kartın taşıma tutamacına odaklanıp yön tuşlarını kullan.
 - Kart aramak için **Ctrl + K** veya **⌘ + K**, yeni kart açmak için **N** tuşunu kullan.
 - Pano başlığının yanındaki menüden sütun ekleyebilir ve sade arka plana geçebilirsin.
+- Üst çubuktaki ay veya güneş simgesiyle açık ve karanlık mod arasında geçiş yapabilirsin. Tarayıcı tercihini hatırlar ve açık sekmelerine uygular.
+
+[Karanlık modda örnek pano](docs/karanlik.webp)
 
 ## Görev planlama
 
@@ -21,6 +24,30 @@ Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı olu�
 - Kart düzenleyicisinden **Acil**, **Yüksek**, **Normal** veya **Düşük** öncelik seçebilirsin. Arama ve öncelik filtresi tüm görünümlerde çalışır.
 
 [Özet](docs/ozet.webp) · [Takvim](docs/takvim.webp) · [Gantt](docs/gantt.webp) · [Mobil Gantt](docs/mobil.webp)
+
+### Tekrarlayan görevler
+
+Kartta bir son tarih seçip **Tekrar** alanını **Her gün**, **Her hafta** veya **Her ay** olarak ayarla. Kartı sürükleyerek, klavyeyle veya düzenleyiciden **Tamamlandı** sütununa taşıdığında bir sonraki kart ilk açık sütunun sonuna eklenir. Yeni kartın kontrol listesi sıfırlanır. Görev süresi, sorumlu ve öncelik korunur. Yorumlar, ekler ve çalışma kayıtları eski kartta kalır.
+
+- Yeni kartı oluşturmak için önceki görevi tamamlaman gerekir. Tarih geçtiğinde kaçırılan tekrarlar atlanır ve sıradaki gelecek tarih kullanılır.
+- Aylık plan, kısa aylarda son güne denk gelir. Örneğin 31 Ocak tarihinden sonra şubatın son günü, ardından 31 Mart gelir.
+- Seriyi durdurmak için açık kartta **Tekrar yok** seçip kaydet.
+
+### Zaman takibi ve Pomodoro
+
+Kayıtlı bir kartı açıp **Zaman takibi** düğmesine bas. **Kronometre** serbest çalışma süreni ölçer. **Pomodoro** 25 dakikalık bir odak turu başlatır. Tur bitince istersen 5 dakikalık **Mola** başlatabilirsin. Erken bitirdiğin süre toplam çalışmana eklenir. Sadece tam turlar sayılır ve molalar çalışma süresine eklenmez.
+
+- Tek seferde bir zamanlayıcı kullanabilirsin. Pencereyi kapatıp panoya dönersen sağ alttan zamanlayıcıya ulaşabilirsin. **Duraklat** ve **Devam et** ile ara verebilir, **Bitir** ile kaydedebilirsin.
+- Süreyi sunucu hesaplar. Sekmeyi kapatsan da kronometre çalışmaya devam eder. Geri sayım, uygulamayı tekrar açtığında en fazla tur süresi kadar kaydedilir.
+- Her kartın toplam çalışma süresi, tamamladığın tur sayısı ve son üç çalışma kaydın sana özeldir. Misafir panolarını hesabına aktardığında açık misafir zamanlayıcısı bitirilip kayıtların taşınır. Kart silinirse ona ait çalışma kayıtları da silinir.
+
+[Pomodoro](docs/pomodoro.webp) · [Mobil görünüm](docs/mobil-pomodoro.webp) · [Tekrar ayarı](docs/tekrar.webp)
+
+### Aktivite geçmişi
+
+Pano başlığının yanındaki **… → Aktivite geçmişi** menüsünden değişiklikleri inceleyebilirsin. Bu sürümden itibaren pano, sütun ve kart işlemleri ile yorum ve ek hareketleri kaydedilir. Silinen kartların başlıkları geçmişte görünür. Yorum metinleri, dosya adları ve çalışma süreleri geçmişe eklenmez. Kişisel bir panoyu çalışma alanına taşıdığında paylaşım öncesi geçmişi yalnızca sen görürsün.
+
+[Örnek ekip geçmişi](docs/gecmis.webp)
 
 ## Ekiple çalışma
 
@@ -34,8 +61,8 @@ Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı olu�
 
 | Rol | Yetkiler |
 | --- | --- |
-| Görüntüleyici | Panoları ve yorumları okur, arama yapar, dosyaları indirir. |
-| Editör | Ayrıca kart ve sütunları yönetir, görev atar, yorum ve dosya ekler. |
+| Görüntüleyici | Panoları, aktivite geçmişini ve yorumları okur, arama yapar, dosyaları indirir. |
+| Editör | Ayrıca kart ve sütunları yönetir, görev atar, tekrar planlar, zaman takibi yapar, yorum ve dosya ekler. |
 | Yönetici | Ayrıca pano oluşturur, düzenler ve siler. Editörleri, görüntüleyicileri ve davetlerini yönetir. |
 | Alan sahibi | Yönetici yetkilerine ek olarak diğer yöneticileri belirler ve kişisel panolarını paylaşır. |
 
@@ -50,7 +77,7 @@ Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı olu�
 
 ## Yerel geliştirme
 
-Python 3.10 veya üzeri gerekir. Uygulama varsayılan olarak SQLite kullanır.
+Python 3.10 veya üzeri gerekir. Uygulama varsayılan olarak SQLite kullanır. Tekrar tarihleri ve aktivite geçmişi için varsayılan saat dilimi `Europe/Istanbul` olarak ayarlıdır. Farklı bir saat dilimi için `DJANGO_TIME_ZONE` ortam değişkenini ayarlayabilirsin. Mevcut bir kurulumda yeni sürüme geçerken `python manage.py migrate` komutuyla veritabanını güncelle.
 
 ```sh
 python -m venv .venv

@@ -12,7 +12,9 @@ from django.views.decorators.http import require_POST
 from django.views.generic import CreateView, DeleteView, UpdateView
 
 from .forms import BoardForm, CardForm, ColumnForm, NewBoardForm
+from .history import record
 from .models import Card, Column, Role
+from .recurrence import repeat_if_completed
 from .team import bump, bump_space, notify_team, thread
 from .workspace import assign_owner, board_role, create_sample, user_boards
 
@@ -75,6 +77,8 @@ def favorite_board(request, board_id):
         raise PermissionDenied
     board.favorite = not board.favorite
     board.save(update_fields=["favorite"])
+    record(request, board, "Pano favorilere eklendi" if board.favorite else "Pano favorilerden çıkarıldı",
+           title=board.title)
     bump(board)
     return redirect("board_detail", board_id=board.pk)
 
@@ -102,6 +106,7 @@ class BoardCreate(CreateView):
             Column(board=self.object, title=title, position=position)
             for position, title in enumerate(("Yapılacak", "Devam ediyor", "Tamamlandı"))
         ])
+        record(self.request, self.object, "Pano oluşturuldu", title=self.object.title)
         messages.success(self.request, "Pano oluşturuldu.")
         return response
 
@@ -112,6 +117,7 @@ class BoardCreate(CreateView):
 class BoardAccess:
     admin_only = False
     readable = False
+    event_action = None
     http_method_names = ["get", "post", "head", "options"]
 
     def dispatch(self, request, *args, **kwargs):
@@ -129,6 +135,8 @@ class BoardAccess:
                 if self.admin_only:
                     bump_space(self.board.space_id)
                 if self.board.pk:
+                    if self.event_action:
+                        record(request, self.board, self.event_action, title=self.object.title)
                     bump(self.board)
                 messages.success(request, self.success_message)
             return response
@@ -141,6 +149,7 @@ class BoardAccess:
 
 
 class BoardEdit(BoardAccess, UpdateView):
+    event_action = "Pano güncellendi"
     admin_only = True
     success_message = "Pano güncellendi."
     form_class = BoardForm
@@ -166,6 +175,7 @@ class BoardDelete(BoardAccess, DeleteView):
 
 
 class ColumnCreate(BoardAccess, CreateView):
+    event_action = "Sütun eklendi"
     success_message = "Sütun eklendi."
     form_class = ColumnForm
     template_name = "boards/form.html"
@@ -178,6 +188,7 @@ class ColumnCreate(BoardAccess, CreateView):
 
 
 class ColumnEdit(BoardAccess, UpdateView):
+    event_action = "Sütun güncellendi"
     success_message = "Sütun güncellendi."
     form_class = ColumnForm
     template_name = "boards/form.html"
@@ -188,6 +199,7 @@ class ColumnEdit(BoardAccess, UpdateView):
 
 
 class ColumnDelete(BoardAccess, DeleteView):
+    event_action = "Sütun silindi"
     success_message = "Sütun silindi."
     template_name = "boards/confirm_delete.html"
     extra_context = {"heading": "Sütunu sil", "detail": "Sütundaki tüm kartlar da silinecek."}
@@ -196,13 +208,44 @@ class ColumnDelete(BoardAccess, DeleteView):
         return self.board.columns.all()
 
 
+def schedule_next(request, board, card):
+    successor = repeat_if_completed(card)
+    if successor:
+        record(request, board, "Tekrarlayan kart oluşturuldu", card=successor,
+               detail=successor.due_date.strftime("%d.%m.%Y"))
+        if successor.assigned_to_id:
+            notify_team(successor, board, request.user, "sana tekrarlayan bir kart atadı", assignment=True)
+    return successor
+
+
 class CardAccess(BoardAccess):
     def form_valid(self, form):
         card = form.instance
+        creating = not card.pk
         card.version += 1
         if card.assigned_to_id:
             card.assignee = ""
         response = super().form_valid(form)
+        if creating:
+            record(self.request, self.board, "Kart eklendi", card=card, detail=card.column.title)
+        elif "column" in form.changed_data:
+            source = self.board.columns.get(pk=form.initial["column"])
+            record(self.request, self.board, "Kart taşındı", card=card,
+                   detail=f"{source.title} → {card.column.title}")
+        else:
+            fields = []
+            for key in form.changed_data:
+                if key == "version":
+                    continue
+                if key in ("description", "checklist") and (
+                    form.initial[key].splitlines() == form.cleaned_data[key].splitlines()
+                ):
+                    continue
+                fields.append(form.fields[key].label)
+            if fields:
+                record(self.request, self.board, "Kart güncellendi", card=card, detail=", ".join(fields))
+        if schedule_next(self.request, self.board, card):
+            messages.success(self.request, "Bir sonraki tekrar için kart oluşturuldu.")
         if card.assigned_to_id and "assigned_to" in form.changed_data:
             notify_team(card, self.board, self.request.user, "sana bir kart atadı", assignment=True)
         return response
@@ -254,6 +297,7 @@ class CardEdit(CardAccess, UpdateView):
 
 
 class CardDelete(BoardAccess, DeleteView):
+    event_action = "Kart silindi"
     success_message = "Kart silindi."
     template_name = "boards/confirm_delete.html"
     extra_context = {"heading": "Kartı sil"}
@@ -287,13 +331,21 @@ def move_card(request, board_id):
             item.position = position
         updated = source_cards + target_cards
 
+    source = card.column
     card.column = target
     card.version += 1
     for position, item in enumerate(target_cards):
         item.position = position
     Card.objects.bulk_update(updated, ["column", "position", "version"])
+    result = {"position": card.position}
+    if source != target:
+        record(request, board, "Kart taşındı", card=card, detail=f"{source.title} → {target.title}")
+        if schedule_next(request, board, card):
+            result["repeated"] = True
+    else:
+        record(request, board, "Kart sırası değişti", card=card, detail=target.title)
     bump(board)
-    return JsonResponse({"position": card.position})
+    return JsonResponse(result)
 
 
 @require_POST
@@ -314,6 +366,7 @@ def move_column(request, board_id, pk):
         for position, item in enumerate(columns):
             item.position = position
         Column.objects.bulk_update(columns, ["position"])
+        record(request, board, "Sütun taşındı", title=column.title, detail=f"{index + 1} → {new_index + 1}")
         bump(board)
     return redirect("board_detail", board_id=board.pk)
 

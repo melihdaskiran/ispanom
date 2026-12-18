@@ -1,3 +1,5 @@
+from datetime import timedelta
+
 from django.conf import settings
 from django.db import models
 
@@ -76,6 +78,9 @@ class Card(models.Model):
     priority = models.CharField("Öncelik", max_length=8, choices=PRIORITIES, blank=True)
     start_date = models.DateField("Başlangıç tarihi", blank=True, null=True)
     due_date = models.DateField("Son tarih", blank=True, null=True)
+    RECURRENCES = [("daily", "Her gün"), ("weekly", "Her hafta"), ("monthly", "Her ay")]
+    recurrence = models.CharField("Tekrar", max_length=7, choices=RECURRENCES, blank=True)
+    recurrence_day = models.PositiveSmallIntegerField(null=True, editable=False)
     checklist = models.TextField("Kontrol listesi", blank=True, max_length=2000)
 
     class Meta:
@@ -124,6 +129,28 @@ class Membership(models.Model):
         ]
 
 
+class BoardEvent(models.Model):
+    board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name="events")
+    actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    guest = models.BooleanField(default=False)
+    personal = models.BooleanField(default=False)
+    card = models.ForeignKey(Card, on_delete=models.SET_NULL, null=True, related_name="+")
+    action = models.CharField(max_length=80)
+    title = models.CharField(max_length=120, blank=True)
+    detail = models.CharField(max_length=255, blank=True)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        ordering = ["-pk"]
+        indexes = [models.Index(fields=["board", "-id"])]
+
+    @property
+    def actor_name(self):
+        if self.guest:
+            return "Misafir"
+        return self.actor.username if self.actor_id else "Silinmiş hesap"
+
+
 class Activity(models.Model):
     card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="activity")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
@@ -147,3 +174,55 @@ class Notification(models.Model):
     class Meta:
         ordering = ["-pk"]
         indexes = [models.Index(fields=["recipient", "read"])]
+
+
+class WorkSession(models.Model):
+    class Mode(models.TextChoices):
+        CLOCK = "clock", "Kronometre"
+        FOCUS = "focus", "Pomodoro"
+        BREAK = "break", "Mola"
+
+    LIMITS = {Mode.FOCUS: 25 * 60000, Mode.BREAK: 5 * 60000}
+
+    card = models.ForeignKey(Card, on_delete=models.CASCADE, related_name="work_sessions")
+    user = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, null=True)
+    guest_session = models.ForeignKey("sessions.Session", on_delete=models.CASCADE, null=True)
+    mode = models.CharField(max_length=8, choices=Mode.choices)
+    created_at = models.DateTimeField(auto_now_add=True)
+    # A paused session is still open, but has no running interval.
+    running_since = models.DateTimeField(null=True)
+    elapsed_ms = models.PositiveBigIntegerField(default=0)
+    finished_at = models.DateTimeField(null=True)
+
+    class Meta:
+        constraints = [
+            models.CheckConstraint(
+                condition=(
+                    models.Q(user__isnull=False, guest_session__isnull=True)
+                    | models.Q(user__isnull=True, guest_session__isnull=False)
+                ),
+                name="work_session_has_one_owner",
+            ),
+            models.UniqueConstraint(
+                fields=["user"], condition=models.Q(finished_at=None), name="one_timer_per_user",
+            ),
+            models.UniqueConstraint(
+                fields=["guest_session"], condition=models.Q(finished_at=None), name="one_timer_per_guest",
+            ),
+        ]
+
+    @property
+    def limit_ms(self):
+        return self.LIMITS.get(self.mode)
+
+    def duration_ms(self, now):
+        duration = self.elapsed_ms
+        if self.running_since:
+            duration += max(0, (now - self.running_since) // timedelta(milliseconds=1))
+        return min(duration, self.limit_ms) if self.limit_ms else duration
+
+    def finish(self, now):
+        self.elapsed_ms = self.duration_ms(now)
+        self.running_since = None
+        self.finished_at = now
+        self.save(update_fields=["elapsed_ms", "running_since", "finished_at"])
