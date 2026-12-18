@@ -5,6 +5,7 @@
 {% block search %}{% include 'partials/search.html' with placeholder="Kartlarda ara" %}{% endblock %}
 {% block scripts %}
   <script defer src="{% static 'ispanom/vendor/sortable-1.15.6.min.js' %}"></script>
+  <script defer src="{% static 'ispanom/planning.js' %}"></script>
   <script defer src="{% static 'ispanom/board.js' %}"></script>
 {% endblock %}
 {% block content %}
@@ -40,6 +41,9 @@
     <div class="switch" role="group" aria-label="Görünüm">
       <button data-layout="board" aria-pressed="true">{% icon 'columns-3' %} Pano</button>
       <button data-layout="list" aria-pressed="false">{% icon 'list' %} Liste</button>
+      <button data-layout="summary" aria-pressed="false">{% icon 'circle-check' %} Özet</button>
+      <button data-layout="calendar" aria-pressed="false">{% icon 'calendar-days' %} Takvim</button>
+      <button data-layout="gantt" aria-pressed="false">Gantt</button>
     </div>
     <details class="dropdown end filters">
       <summary class="btn glass" aria-label="Filtrele" title="Filtrele">{% icon 'sliders-horizontal' %} <span>Filtrele</span></summary>
@@ -57,6 +61,13 @@
             <option value="">Herkes</option>
             {% for person in people %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
             <option value="-">Atanmamış</option>
+          </select>
+        </label>
+        <label>Öncelik
+          <select name="priority">
+            <option value="">Tüm öncelikler</option>
+            {% for value, name in priorities %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+            <option value="-">Belirtilmemiş</option>
           </select>
         </label>
         <label>Son tarih
@@ -85,6 +96,7 @@
   <span role="status"></span>
   <button type="button" id="clear-query">{% icon 'x' %} Tümünü göster</button>
 </div>
+<section class="planning" hidden></section>
 <p id="move-help" class="sr">Kartı yön tuşlarıyla taşı.</p>
 <div class="kanban" data-editable="{{ editable|yesno:'yes,no' }}" data-revision="{{ board.revision }}" data-board="{{ board.pk }}" data-move-url="{% url 'card_move' board.pk %}">
   {% for column in board.columns.all %}
@@ -103,11 +115,12 @@
       </header>
       <ul class="card-list" data-column="{{ column.pk }}">
         {% for card in column.cards.all %}
-          <li class="task" data-card="{{ card.pk }}" data-label="{{ card.label }}" data-assignee="{{ card.responsible }}" data-date="{{ card.due_date|date:'Y-m-d' }}">
+          <li class="task" data-card="{{ card.pk }}" data-priority="{{ card.priority }}" data-start="{{ card.start_date|date:'Y-m-d' }}" data-label="{{ card.label }}" data-assignee="{{ card.responsible }}" data-date="{{ card.due_date|date:'Y-m-d' }}">
             <a class="task-body" href="{% url 'card_edit' board.pk card.pk %}" data-dialog>
               {% if card.cover %}<img loading="lazy" class="cover cover-{{ card.cover }}" src="{% static 'ispanom/art/' %}cover-{{ card.cover }}.webp" alt="">{% endif %}
               <div class="task-info">
                 {% if card.label %}<span class="tag tag-{{ card.label }}">{{ card.get_label_display }}</span>{% endif %}
+                {% if card.priority %}<span class="priority {{ card.priority }}">{{ card.get_priority_display }}</span>{% endif %}
                 <strong>{{ card.title }}</strong>
                 {% if card.description %}<span class="task-description">{{ card.description }}</span>{% endif %}
                 {% if card.due_date or card.responsible or card.progress or card.description or card.activity_count %}

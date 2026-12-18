@@ -10,9 +10,11 @@ function initBoard() {
   const people = document.querySelectorAll("[data-person]");
   const viewButtons = document.querySelectorAll("[data-layout]");
   const scenery = document.querySelector("[data-background]");
+  const planning = initPlanning(board);
   let saving = false;
 
   function setLayout(layout) {
+    board.hidden = planning.show(layout);
     board.classList.toggle("is-list", layout === "list");
     viewButtons.forEach((button) => {
       button.setAttribute("aria-pressed", button.dataset.layout === layout);
@@ -77,18 +79,20 @@ function initBoard() {
 
   function filterCards() {
     const term = normalizeQuery(query.value);
-    const {label, person, due} = Object.fromEntries(new FormData(filters));
+    const {label, person, due, priority} = Object.fromEntries(new FormData(filters));
     const today = new Date();
     today.setHours(0, 0, 0, 0);
     for (const [card, text] of searchable) {
       const info = card.dataset;
       card.hidden = !text.includes(term) || (label && (info.label || "-") !== label)
+        || (priority && (info.priority || "-") !== priority)
         || (person && (info.assignee || "-") !== person) || !matchesDate(info.date, due, today);
     }
     people.forEach((button) => button.setAttribute("aria-pressed", button.dataset.person === person));
-    filters.closest("details").classList.toggle("active", Boolean(label || person || due));
-    summary.hidden = !(label || person || due || term);
+    filters.closest("details").classList.toggle("active", Boolean(label || person || due || priority));
+    summary.hidden = !(label || person || due || priority || term);
     updateCounts();
+    planning.refresh();
   }
 
   query.addEventListener("input", filterCards, {signal});

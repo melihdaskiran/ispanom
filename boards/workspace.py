@@ -67,42 +67,43 @@ def create_sample(request):
     board.save()
     today = timezone.localdate()
 
-    def task(title, label, person, days, *, cover="", details="", steps=""):
+    def task(title, label, person, days, *, duration=1, priority="", cover="", details="", steps=""):
         return Card(
             title=title, label=label, assignee=person, due_date=today + timedelta(days=days),
+            start_date=today + timedelta(days=days - duration + 1), priority=priority,
             cover=cover, description=details, checklist=steps,
         )
 
     sample = {
         "Yapılacak": [
-            task("Forma marka kimliği", "design", "Elif Kaya", 3, cover="0",
+            task("Forma marka kimliği", "design", "Elif Kaya", 3, duration=3, cover="0",
                  details="Marka kitabı için logo, tipografi ve renk uygulamalarını hazırla.",
                  steps="[x] Brief\n[x] Renkler\nTipografi\nLogo\nSunum"),
-            task("Rakip analizi", "research", "Can Akın", 5,
+            task("Rakip analizi", "research", "Can Akın", 5, duration=4,
                  details="Üç rakip markanın görsel dilini ve iletişim stratejisini karşılaştır."),
-            task("Sosyal medya takvimi", "content", "Mina Güneş", 7,
+            task("Sosyal medya takvimi", "content", "Mina Güneş", 7, duration=3,
                  steps="[x] Tema seçimi\nİçerik planı\nYayın tarihleri"),
         ],
         "Devam ediyor": [
-            task("Web sitesi arayüzü", "development", "Arda Yılmaz", 1,
+            task("Web sitesi arayüzü", "development", "Arda Yılmaz", 1, duration=6, priority="urgent",
                  details="Ana sayfa ve proje detaylarını mobil ekranlara uyarla.",
                  steps="[x] Akış\n[x] Menü\n[x] Kartlar\nMobil görünüm\nKontrol"),
-            task("3D illüstrasyon serisi", "design", "Mina Güneş", 4, cover="2",
+            task("3D illüstrasyon serisi", "design", "Mina Güneş", 4, duration=7, cover="2",
                  details="Kampanya için üç renk varyasyonu oluştur."),
-            task("Lansman metinleri", "content", "Elif Kaya", 6,
+            task("Lansman metinleri", "content", "Elif Kaya", 6, duration=8,
                  details="E-posta ve web için kısa tanıtım metinlerini tamamla."),
         ],
         "İncelemede": [
-            task("Lune ambalaj tasarımı", "design", "Can Akın", 2, cover="1",
+            task("Lune ambalaj tasarımı", "design", "Can Akın", 2, duration=5, priority="high", cover="1",
                  details="Serum ve krem etiketlerinin baskı öncesi kontrollerini yap.",
                  steps="[x] Renk provası\n[x] Numune\nBaskı onayı"),
-            task("Kampanya stratejisi", "strategy", "Elif Kaya", 3,
+            task("Kampanya stratejisi", "strategy", "Elif Kaya", 3, duration=7,
                  details="Hedef kitle, kanal seçimi ve bütçe dağılımını gözden geçir."),
         ],
         "Tamamlandı": [
             task("Proje başlangıç toplantısı", "strategy", "Arda Yılmaz", -4,
                  steps="[x] Gündem\n[x] Görevler\n[x] Takvim"),
-            task("Promosyon ürünleri", "marketing", "Mina Güneş", -2, cover="3",
+            task("Promosyon ürünleri", "marketing", "Mina Güneş", -2, duration=4, cover="3",
                  details="Bez çanta baskısının son halini tedarikçiyle paylaş."),
         ],
     }

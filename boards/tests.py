@@ -33,6 +33,28 @@ class BoardTests(TestCase):
     def card_ids(self, column):
         return list(column.cards.values_list("pk", flat=True))
 
+    def test_card_plan_is_saved_and_rendered(self):
+        url = reverse("card_edit", args=[self.board.pk, self.first.pk])
+        data = {"title": "Birinci", "column": self.source.pk, "priority": "urgent",
+                "start_date": "2028-02-29", "due_date": "2028-03-02"}
+        self.assertEqual(self.client.post(url, data).status_code, 302)
+        page = self.client.get(reverse("board_detail", args=[self.board.pk]))
+        self.assertContains(page, 'data-priority="urgent"')
+        self.assertContains(page, 'data-start="2028-02-29"')
+        self.assertContains(page, 'data-date="2028-03-02"')
+
+    def test_invalid_plan_does_not_overwrite_card(self):
+        url = reverse("card_edit", args=[self.board.pk, self.first.pk])
+        response = self.client.post(url, {
+            "title": "Değişti", "column": self.source.pk, "priority": "invalid",
+            "start_date": "2028-03-02", "due_date": "2028-03-01",
+        })
+        errors = response.context["form"].errors
+        self.assertIn("priority", errors)
+        self.assertIn("due_date", errors)
+        self.first.refresh_from_db()
+        self.assertEqual(self.first.title, "Birinci")
+
     def test_new_board_has_default_columns(self):
         response = self.client.post(reverse("board_create"), {"title": "Yeni pano"})
         board = self.owner.boards.get(title="Yeni pano")

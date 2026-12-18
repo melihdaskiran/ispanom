@@ -13,6 +13,15 @@ Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı olu�
 - Kart aramak için **Ctrl + K** veya **⌘ + K**, yeni kart açmak için **N** tuşunu kullan.
 - Pano başlığının yanındaki menüden sütun ekleyebilir ve sade arka plana geçebilirsin.
 
+## Görev planlama
+
+- **Özet** açık, tamamlanmış ve gecikmiş görevleri, sütun dağılımını ve yaklaşan teslimleri gösterir. Tamamlanma oranı, “Tamamlandı” adlı sütunlardaki kartların görünen kartlara oranıdır. Bu sütunun adını değiştirirsen kartlar açık sayılır.
+- **Takvim** kartları son tarihlerine göre gösterir. Telefonda tarihleri liste halinde görebilirsin. Ay değiştirmek için okları, geçerli aya dönmek için **Bugün** düğmesini kullan.
+- **Gantt** başlangıç ve son tarih arasındaki günleri gösterir. Tek tarih verilen kartlar bir günlük görünür. Görev adına dokunarak tarihleri değiştirebilirsin.
+- Kart düzenleyicisinden **Acil**, **Yüksek**, **Normal** veya **Düşük** öncelik seçebilirsin. Arama ve öncelik filtresi tüm görünümlerde çalışır.
+
+[Özet](docs/ozet.webp) · [Takvim](docs/takvim.webp) · [Gantt](docs/gantt.webp) · [Mobil Gantt](docs/mobil.webp)
+
 ## Ekiple çalışma
 
 1. Giriş yapıp **Panolarım → Çalışma alanları** bölümünde bir alan oluştur.

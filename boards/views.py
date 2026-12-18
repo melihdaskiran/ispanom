@@ -62,6 +62,7 @@ def board_detail(request, board_id):
         "board": board,
         "people": list(people),
         "labels": Card.LABELS,
+        "priorities": Card.PRIORITIES,
         "recent_boards": user_boards(request)[:5],
     })
 

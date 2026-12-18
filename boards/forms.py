@@ -33,6 +33,13 @@ class ColumnForm(forms.ModelForm):
 class CardForm(forms.ModelForm):
     version = forms.IntegerField(required=False, widget=forms.HiddenInput)
 
+    def clean(self):
+        data = super().clean()
+        start, end = data.get("start_date"), data.get("due_date")
+        if start and end and start > end:
+            self.add_error("due_date", "Son tarih başlangıç tarihinden önce olamaz.")
+        return data
+
     def clean_version(self):
         current = self.instance.version
         if self.instance.column_id and self.instance.column.board.space_id:
@@ -42,10 +49,11 @@ class CardForm(forms.ModelForm):
 
     class Meta:
         model = Card
-        fields = ["title", "description", "column", "label", "assignee", "assigned_to", "due_date", "cover", "checklist"]
+        fields = ["title", "description", "column", "label", "assignee", "assigned_to", "priority", "start_date", "due_date", "cover", "checklist"]
         widgets = {
             "description": forms.Textarea(attrs={"rows": 3, "placeholder": "Detay ekle…"}),
             "assignee": forms.TextInput(attrs={"list": "assignees", "placeholder": "Ad soyad"}),
+            "start_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "due_date": forms.DateInput(format="%Y-%m-%d", attrs={"type": "date"}),
             "cover": forms.RadioSelect,
             "checklist": forms.Textarea(attrs={"rows": 3, "placeholder": "Her satıra bir adım yaz."}),

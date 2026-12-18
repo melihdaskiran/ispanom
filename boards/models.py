@@ -72,6 +72,9 @@ class Card(models.Model):
         return self.assigned_to.username if self.assigned_to_id else self.assignee
 
     assignee = models.CharField("Sorumlu", max_length=64, blank=True)
+    PRIORITIES = [("urgent", "Acil"), ("high", "Yüksek"), ("normal", "Normal"), ("low", "Düşük")]
+    priority = models.CharField("Öncelik", max_length=8, choices=PRIORITIES, blank=True)
+    start_date = models.DateField("Başlangıç tarihi", blank=True, null=True)
     due_date = models.DateField("Son tarih", blank=True, null=True)
     checklist = models.TextField("Kontrol listesi", blank=True, max_length=2000)
 
