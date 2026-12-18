@@ -1,34 +1,37 @@
 {% extends "base.html" %}
+{% load studio %}
 {% block title %}Panolarım | İşPanom{% endblock %}
-{% block main_class %}workspace{% endblock %}
+{% block search %}{% include 'partials/search.html' with placeholder="Panolarda ara" %}{% endblock %}
+{% block main_class %}workspace index-page{% endblock %}
 {% block content %}
-  <header class="page-heading">
+  <header class="toolbar">
     <h1>Panolarım</h1>
-    <a class="button" href="{% url 'board_create' %}"><span aria-hidden="true">+</span> Yeni pano</a>
+    <a class="btn primary" href="{% url 'board_create' %}" data-dialog>{% icon 'plus' %} Yeni pano</a>
   </header>
   {% if boards %}
     <ul class="board-grid">
       {% for board in boards %}
         <li>
           <a class="board-tile" href="{% url 'board_detail' board.pk %}">
-            <span class="tile-art" aria-hidden="true"><span></span><span></span><span></span></span>
+            <span class="tile-art"></span>
             <span class="tile-body">
-              <strong>{{ board.title }}</strong>
+              <strong>{{ board.title }} {% if board.favorite %}{% icon 'star' %}{% endif %}</strong>
               {% if board.description %}<span>{{ board.description|truncatechars:100 }}</span>{% endif %}
-              <small>{{ board.card_count }} kart</small>
+              <small>{% icon 'columns-3' %} {{ board.card_count }} kart</small>
             </span>
           </a>
         </li>
       {% endfor %}
     </ul>
+    <p id="index-empty" class="blank" hidden>Aramana uygun pano bulunamadı.</p>
   {% else %}
-    <section class="empty-state" aria-labelledby="empty-title">
-      <span class="tile-art empty-art" aria-hidden="true"><span></span><span></span><span></span></span>
-      <h2 id="empty-title">Henüz panon yok</h2>
-      <p>İlk panonu oluşturabilir veya örnek görevlerle başlayabilirsin.</p>
+    <section class="blank">
+      {% icon 'layout-grid' %}
+      <h2>Henüz panon yok</h2>
+      <p>Yeni bir pano aç veya örnek görevlerle başla.</p>
       <form action="{% url 'demo_board' %}" method="post">
         {% csrf_token %}
-        <button class="secondary" type="submit">Örnek pano oluştur</button>
+        <button class="btn secondary" type="submit">Örnek pano oluştur</button>
       </form>
     </section>
   {% endif %}

@@ -3,7 +3,9 @@ from django.urls import path
 from . import views
 
 urlpatterns = [
-    path("", views.board_index, name="home"),
+    path("", views.home, name="home"),
+    path("panolar/", views.board_index, name="board_index"),
+    path("panolar/<int:board_id>/favori/", views.favorite_board, name="board_favorite"),
     path("panolar/yeni/", views.BoardCreate.as_view(), name="board_create"),
     path("panolar/ornek/", views.demo_board, name="demo_board"),
     path("panolar/<int:board_id>/", views.board_detail, name="board_detail"),

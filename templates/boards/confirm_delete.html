@@ -1,14 +1,17 @@
 {% extends "base.html" %}
+{% load studio %}
 {% block title %}{{ heading }} | İşPanom{% endblock %}
 {% block content %}
-  <section class="panel" aria-labelledby="delete-title">
-    <h1 id="delete-title">{{ heading }}</h1>
-    <p><strong>{{ object.title }}</strong> silinsin mi?</p>
-    {% if detail %}<p>{{ detail }}</p>{% endif %}
-    <form class="actions" method="post">
+  <section class="panel confirm" aria-labelledby="editor-title">
+    <header class="panel-heading">
+      <h1 id="editor-title">{{ heading }}</h1>
+      <a data-close class="icon-btn" href="{% url 'board_detail' board.pk %}" aria-label="Kapat">{% icon 'x' %}</a>
+    </header>
+    <p><strong>{{ object.title }}</strong> silinsin mi? {{ detail }}</p>
+    <form class="editor-actions" method="post" action="{{ request.path }}">
       {% csrf_token %}
-      <button class="danger" type="submit">Sil</button>
-      <a class="button secondary" href="{% url 'board_detail' board.pk %}">Vazgeç</a>
+      <a class="btn secondary" data-close href="{% url 'board_detail' board.pk %}">Vazgeç</a>
+      <button class="btn danger" type="submit">Sil</button>
     </form>
   </section>
 {% endblock %}

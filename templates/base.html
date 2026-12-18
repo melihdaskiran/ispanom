@@ -1,34 +1,82 @@
-{% load static %}
+{% load static studio %}
 <!doctype html>
 <html lang="tr">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#eef6ff">
   <title>{% block title %}İşPanom{% endblock %}</title>
+  <link rel="icon" href="{% static 'ispanom/mark.svg' %}">
+  <link rel="preload" href="{% static 'ispanom/fonts/manrope-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
   <link rel="stylesheet" href="{% static 'ispanom/site.css' %}">
+  <script defer src="{% static 'ispanom/site.js' %}"></script>
   {% block scripts %}{% endblock %}
 </head>
 <body>
+  {% include 'partials/icons.html' %}
+  <div class="scenery" aria-hidden="true"></div>
+  <a class="skip" href="#main">İçeriğe geç</a>
   <header class="site-header">
-    <div class="header-inner">
-      <a class="brand" href="{% url 'home' %}"><span class="brand-mark" aria-hidden="true"></span>İşPanom</a>
-      {% if user.is_authenticated %}
-        <nav class="header-nav" aria-label="Ana menü">
-          <a href="{% url 'home' %}"{% if request.resolver_match.url_name == 'home' %} aria-current="page"{% endif %}>Panolarım</a>
-        </nav>
-        <div class="account">
-          <span class="account-avatar" aria-hidden="true">{{ user.get_username|first|upper }}</span>
-          <span class="account-name">{{ user.get_username }}</span>
-          <form method="post" action="{% url 'logout' %}">
-            {% csrf_token %}
-            <button class="secondary small" type="submit">Çıkış yap</button>
-          </form>
+    <div class="navbar">
+      <a class="brand" href="{% url 'home' %}"><img src="{% static 'ispanom/mark.svg' %}" alt="" width="33" height="33">İşPanom</a>
+      <span class="divider nav-divider"></span>
+      <details class="dropdown boards-menu">
+        <summary aria-label="Panolarım">{% icon 'layout-grid' %} <span>Panolarım</span> {% icon 'chevron-down' %}</summary>
+        <div class="menu">
+          {% if request.session.guest_workspace %}
+            <p class="guest-note">Misafir oturumundasın. Panolarını saklamak için giriş yap veya kayıt ol.</p>
+          {% endif %}
+          <a href="{% url 'board_index' %}">{% icon 'layout-grid' %} Tüm panolar</a>
+          <a href="{% url 'board_create' %}" data-dialog>{% icon 'plus' %} Yeni pano</a>
+          {% if recent_boards %}
+            <hr>
+            {% for item in recent_boards %}
+              <a href="{% url 'board_detail' item.pk %}" {% if board.pk == item.pk %}aria-current="page"{% endif %}>
+                {% if item.favorite %}{% icon 'star' %}{% else %}{% icon 'columns-3' %}{% endif %} <span>{{ item.title }}</span>
+              </a>
+            {% endfor %}
+          {% endif %}
         </div>
-      {% endif %}
+      </details>
+      {% block search %}{% endblock %}
+      <div class="account">
+        <button class="icon-btn" id="open-help" aria-label="Yardım ve kısayollar" title="Yardım ve kısayollar">{% icon 'circle-help' %}</button>
+        <span class="divider"></span>
+        {% if user.is_authenticated %}
+          <details class="dropdown end">
+            <summary>{% avatar user.get_username %}<span class="username">{{ user.get_username }}</span> {% icon 'chevron-down' %}</summary>
+            <div class="menu">
+              <a href="{% url 'board_index' %}">{% icon 'layout-grid' %} Panolarım</a>
+              <form method="post" action="{% url 'logout' %}">
+                {% csrf_token %}
+                <button type="submit">{% icon 'log-out' %} Çıkış yap</button>
+              </form>
+            </div>
+          </details>
+        {% else %}
+          {% if request.resolver_match.url_name != 'login' %}<a class="login-link" href="{% url 'login' %}">Giriş yap</a>{% endif %}
+          {% if request.resolver_match.url_name != 'signup' %}<a class="btn primary nav-signup" href="{% url 'signup' %}">Kayıt ol {% icon 'arrow-up-right' %}</a>{% endif %}
+        {% endif %}
+      </div>
     </div>
   </header>
-  <main class="{% block main_class %}page-centered{% endblock %}">
+  <main id="main" class="{% block main_class %}center-stage{% endblock %}">
     {% block content %}{% endblock %}
   </main>
+  <dialog id="editor" aria-labelledby="editor-title"></dialog>
+  <dialog id="help" class="panel" aria-labelledby="help-heading">
+    <header class="panel-heading"><h2 id="help-heading">İşPanom’u kullan</h2><button class="icon-btn" data-close aria-label="Kapat">{% icon 'x' %}</button></header>
+    {% if not user.is_authenticated %}<p>Misafir olarak yaptığın değişiklikler bu tarayıcı oturumuna bağlı. Panolarını saklamak için <a href="{% url 'signup' %}">kayıt ol</a> veya giriş yaparken panolarını aktar.</p>{% endif %}
+    <p>Kartı açmak için tıkla, taşımak için sürükle. Dokunmatik ekranda kartı kısa süre basılı tut.</p>
+    <p>Kartlara sorumlu adı ekleyebilir ve panodaki profil simgelerine dokunarak görevleri süzebilirsin. Sorumlu adı eklemek pano erişimi vermez.</p>
+    <h3>Pano kısayolları</h3>
+    <dl class="keys">
+      <dt>Kartlarda ara</dt><dd><kbd>Ctrl</kbd> / <kbd>⌘</kbd> + <kbd>K</kbd></dd>
+      <dt>Yeni kart oluştur</dt><dd><kbd>N</kbd></dd>
+      <dt>Taşıma tutamacı odaktayken taşı</dt><dd><kbd>← ↑ ↓ →</kbd></dd>
+      <dt>Pencereyi kapat</dt><dd><kbd>Esc</kbd></dd>
+    </dl>
+  </dialog>
+  <div id="notice" role="status">{% block notice %}{% for message in messages %}{{ message }}{% endfor %}{% endblock %}</div>
 </body>
 </html>

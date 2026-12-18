@@ -1,33 +1,60 @@
 {% extends "base.html" %}
+{% load studio static %}
 {% block title %}{{ heading }} | İşPanom{% endblock %}
 {% block content %}
-  <section class="panel" aria-labelledby="form-title">
-    <h1 id="form-title">{{ heading }}</h1>
-    <form class="auth-form" method="post">
+  <section class="panel edit-panel" aria-labelledby="editor-title">
+    <header class="panel-heading">
+      <h1 id="editor-title">{{ heading }}</h1>
+      <a class="icon-btn" data-close href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'board_index' %}{% endif %}" aria-label="Kapat">{% icon 'x' %}</a>
+    </header>
+    <form class="fields" method="post" action="{{ request.path }}" id="changes">
       {% csrf_token %}
-      {{ form.as_div }}
-      <div class="actions">
-        <button type="submit">{{ action }}</button>
-        <a class="button secondary" href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'home' %}{% endif %}">Vazgeç</a>
-      </div>
-    </form>
-    {% if delete_route %}
-      <div class="form-tools">
-        {% if delete_route == 'column_delete' %}
-          <form class="actions" method="post" action="{% url 'column_move' board.pk object.pk %}">
-            {% csrf_token %}
-            <button class="secondary small" type="submit" name="direction" value="left">← Sola taşı</button>
-            <button class="secondary small" type="submit" name="direction" value="right">Sağa taşı →</button>
-          </form>
-        {% endif %}
-        {% if delete_route == 'board_delete' %}
-          <a class="danger-link" href="{% url delete_route board.pk %}">Panoyu sil</a>
-        {% elif delete_route == 'column_delete' %}
-          <a class="danger-link" href="{% url delete_route board.pk object.pk %}">Sütunu sil</a>
+      {{ form.non_field_errors }}
+      {% for field in form %}
+        {% if field.name == 'cover' %}
+          <fieldset class="wide">
+            <legend>Kapak</legend>
+            <div class="covers">
+              {% for radio in field %}
+                <label title="{{ radio.choice_label }}">
+                  {{ radio.tag }}
+                  {% if radio.data.value %}<img src="{% static 'ispanom/art/' %}cover-{{ radio.data.value }}.webp" alt="{{ radio.choice_label }}">{% else %}<span>Yok</span>{% endif %}
+                </label>
+              {% endfor %}
+            </div>
+            {{ field.errors }}
+          </fieldset>
         {% else %}
-          <a class="danger-link" href="{% url delete_route board.pk object.pk %}">Kartı sil</a>
+          <div class="field {% if field.name == 'title' or field.name == 'description' or field.name == 'checklist' %}wide{% endif %}">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
         {% endif %}
-      </div>
+      {% endfor %}
+      {% if form.assignee %}
+        <datalist id="assignees">{% for name in people %}<option value="{{ name }}"></option>{% endfor %}</datalist>
+      {% endif %}
+    </form>
+    {% if delete_route == 'column_delete' %}
+      <form class="move-buttons" method="post" action="{% url 'column_move' board.pk object.pk %}">
+        {% csrf_token %}
+        <button class="btn secondary" type="submit" name="direction" value="left">{% icon 'arrow-left' %} Sola taşı</button>
+        <button class="btn secondary" type="submit" name="direction" value="right">Sağa taşı {% icon 'arrow-right' %}</button>
+      </form>
     {% endif %}
+    <footer class="editor-actions">
+      {% if delete_route %}
+        {% if delete_route == 'board_delete' %}
+          <a class="danger-link" href="{% url delete_route board.pk %}" data-dialog>{% icon 'trash-2' %} Panoyu sil</a>
+        {% elif delete_route == 'column_delete' %}
+          <a class="danger-link" href="{% url delete_route board.pk object.pk %}" data-dialog>{% icon 'trash-2' %} Sütunu sil</a>
+        {% else %}
+          <a class="danger-link" href="{% url delete_route board.pk object.pk %}" data-dialog>{% icon 'trash-2' %} Kartı sil</a>
+        {% endif %}
+      {% endif %}
+      <a class="btn secondary" data-close href="{% if board %}{% url 'board_detail' board.pk %}{% else %}{% url 'board_index' %}{% endif %}">Vazgeç</a>
+      <button class="btn primary" type="submit" form="changes">{{ action }}</button>
+    </footer>
   </section>
 {% endblock %}

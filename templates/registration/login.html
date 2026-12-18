@@ -1,14 +1,12 @@
-{% extends "base.html" %}
+{% extends "registration/auth.html" %}
 {% block title %}Giriş yap | İşPanom{% endblock %}
-{% block content %}
-  <section class="panel" aria-labelledby="login-title">
-    <h1 id="login-title">Giriş yap</h1>
-    <form class="auth-form" method="post">
-      {% csrf_token %}
-      {{ form.as_div }}
-      <input type="hidden" name="next" value="{{ next }}">
-      <button type="submit">Giriş yap</button>
-    </form>
-    <p class="form-footer">Hesabın yok mu? <a href="{% url 'signup' %}">Kayıt ol</a></p>
-  </section>
+{% block heading %}Giriş yap{% endblock %}
+{% block action %}Giriş yap{% endblock %}
+{% block extra %}
+  <input type="hidden" name="next" value="{{ next }}">
+  {% if request.session.guest_workspace %}
+    <label class="import"><input type="checkbox" name="import_boards" {% if request.POST.import_boards %}checked{% endif %}> Misafir panolarımı hesabıma aktar</label>
+    <p class="help-text">Aktarılmayan misafir panoları girişte silinir.</p>
+  {% endif %}
 {% endblock %}
+{% block footer %}Hesabın yok mu? <a href="{% url 'signup' %}">Kayıt ol</a>{% endblock %}

@@ -1,58 +1,131 @@
 {% extends "base.html" %}
-{% load static %}
+{% load static studio %}
 {% block title %}{{ board.title }} | İşPanom{% endblock %}
-{% block main_class %}workspace board-workspace{% endblock %}
+{% block main_class %}workspace board-page{% endblock %}
+{% block search %}{% include 'partials/search.html' with placeholder="Kartlarda ara" %}{% endblock %}
 {% block scripts %}
   <script defer src="{% static 'ispanom/vendor/sortable-1.15.6.min.js' %}"></script>
   <script defer src="{% static 'ispanom/board.js' %}"></script>
 {% endblock %}
 {% block content %}
-  <nav class="breadcrumb" aria-label="Sayfa konumu">
-    <a href="{% url 'home' %}">Panolarım</a>
-    <span aria-hidden="true">/</span>
-    <span aria-current="page">{{ board.title }}</span>
-  </nav>
-  <header class="page-heading board-heading">
-    <div>
-      <h1>{{ board.title }}</h1>
-      {% if board.description %}<p>{{ board.description }}</p>{% endif %}
-    </div>
-    <div class="actions">
-      <a class="button secondary" href="{% url 'board_edit' board.pk %}">Panoyu düzenle</a>
-      <a class="button" href="{% url 'column_create' board.pk %}"><span aria-hidden="true">+</span> Sütun ekle</a>
-    </div>
-  </header>
-  <div class="board-status" id="board-status" role="status"></div>
-  <form id="board-token" hidden>{% csrf_token %}</form>
-  <p id="move-help" class="visually-hidden">Kartı taşımak için yön tuşlarını kullan.</p>
-  <div class="kanban" data-board data-move-url="{% url 'card_move' board.pk %}">
-    {% for column in board.columns.all %}
-      <section class="kanban-column" aria-labelledby="column-{{ column.pk }}">
-        <div class="column-header">
-          <div class="column-title">
-            <span class="column-dot" aria-hidden="true"></span>
-            <h2 id="column-{{ column.pk }}">{{ column.title }}</h2>
-            <span class="column-count" data-count>{{ column.cards.all|length }}</span>
-          </div>
-          <a class="icon-button" href="{% url 'column_edit' board.pk column.pk %}" aria-label="{{ column.title }} sütununu düzenle" title="Sütunu düzenle">···</a>
-        </div>
-        <ul class="card-list" data-column="{{ column.pk }}">
-          {% for card in column.cards.all %}
-            <li class="task-card" data-card="{{ card.pk }}">
-              <a class="task-card-content" href="{% url 'card_edit' board.pk card.pk %}">
-                <strong>{{ card.title }}</strong>
-                {% if card.description %}<span>{{ card.description|truncatechars:135 }}</span>{% endif %}
-              </a>
-              <button type="button" class="icon-button drag-handle" hidden aria-label="{{ card.title }} kartını taşı" aria-describedby="move-help" title="Kartı taşı">
-                <span class="handle-dots" aria-hidden="true"></span>
-              </button>
-            </li>
-          {% endfor %}
-        </ul>
-        <a class="add-card" href="{% url 'card_create' board.pk column.pk %}" aria-label="{{ column.title }} sütununa kart ekle"><span aria-hidden="true">+</span> Kart ekle</a>
-      </section>
-    {% empty %}
-      <div class="empty-state"><h2>Henüz sütun yok</h2><p>Kart eklemek için bir sütun oluştur.</p></div>
-    {% endfor %}
+<header class="toolbar">
+  <div class="title-group">
+    <h1>{{ board.title }}</h1>
+    <form id="board-token" method="post" action="{% url 'board_favorite' board.pk %}">
+      {% csrf_token %}
+      <button class="icon-btn star" aria-pressed="{{ board.favorite|yesno:'true,false' }}" aria-label="Favori pano" title="{{ board.favorite|yesno:'Favorilerden çıkar,Favorilere ekle' }}">{% icon 'star' %}</button>
+    </form>
+    <details class="dropdown board-menu">
+      <summary class="icon-btn" aria-label="Pano seçenekleri" title="Pano seçenekleri">{% icon 'ellipsis' %}</summary>
+      <div class="menu">
+        <a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>
+        <a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>
+        <button type="button" data-background aria-pressed="false">{% icon 'image' %} Sade arka plan</button>
+      </div>
+    </details>
+    {% if people %}
+      <span class="divider"></span>
+      <div class="people" aria-label="Sorumluya göre filtrele">
+        {% for person in people|slice:":5" %}
+          <button type="button" class="person-filter" data-person="{{ person }}" aria-label="{{ person }} ile filtrele" aria-pressed="false">{% avatar person %}</button>
+        {% endfor %}
+        {% if people|length > 5 %}<button class="more-people" aria-label="Diğer sorumlular">+{{ people|length|add:"-5" }}</button>{% endif %}
+      </div>
+    {% endif %}
   </div>
+  <div class="toolbar-actions">
+    <div class="switch" role="group" aria-label="Görünüm">
+      <button data-layout="board" aria-pressed="true">{% icon 'columns-3' %} Pano</button>
+      <button data-layout="list" aria-pressed="false">{% icon 'list' %} Liste</button>
+    </div>
+    <details class="dropdown end filters">
+      <summary class="btn glass" aria-label="Filtrele" title="Filtrele">{% icon 'sliders-horizontal' %} <span>Filtrele</span></summary>
+      <form class="menu" id="filters">
+        <h3>Kartları filtrele</h3>
+        <label>Etiket
+          <select name="label">
+            <option value="">Tüm etiketler</option>
+            {% for value, name in labels %}<option value="{{ value }}">{{ name }}</option>{% endfor %}
+            <option value="-">Etiketsiz</option>
+          </select>
+        </label>
+        <label>Sorumlu
+          <select name="person">
+            <option value="">Herkes</option>
+            {% for person in people %}<option value="{{ person }}">{{ person }}</option>{% endfor %}
+            <option value="-">Atanmamış</option>
+          </select>
+        </label>
+        <label>Son tarih
+          <select name="due">
+            <option value="">Tüm tarihler</option>
+            <option value="today">Bugün</option>
+            <option value="week">Önümüzdeki 7 gün</option>
+            <option value="past">Geçmiş tarihler</option>
+            <option value="none">Tarih yok</option>
+          </select>
+        </label>
+        <button type="reset" class="btn secondary">Filtreleri temizle</button>
+      </form>
+    </details>
+    {% with first=board.columns.all.0 %}
+      {% if first %}
+        <a href="{% url 'card_create' board.pk first.pk %}" data-dialog id="new-card" class="btn primary">{% icon 'plus' %} Yeni kart</a>
+      {% else %}
+        <a href="{% url 'column_create' board.pk %}" data-dialog class="btn primary">{% icon 'plus' %} Sütun ekle</a>
+      {% endif %}
+    {% endwith %}
+  </div>
+  {% if board.description %}<p class="board-description">{{ board.description }}</p>{% endif %}
+</header>
+<div class="filter-summary" hidden>
+  <span role="status"></span>
+  <button type="button" id="clear-query">{% icon 'x' %} Tümünü göster</button>
+</div>
+<p id="move-help" class="sr">Kartı yön tuşlarıyla taşı.</p>
+<div class="kanban" data-board="{{ board.pk }}" data-move-url="{% url 'card_move' board.pk %}">
+  {% for column in board.columns.all %}
+    <section class="column" aria-labelledby="column-{{ column.pk }}">
+      <header class="column-header">
+        <span class="column-status" aria-hidden="true">
+          {% if column.title|lower == 'tamamlandı' %}{% icon 'circle-check' %}
+          {% elif column.title|lower == 'devam ediyor' %}{% icon 'circle' %}
+          {% elif column.title == 'İncelemede' %}{% icon 'eye' %}
+          {% else %}{% icon 'circle-dashed' %}{% endif %}
+        </span>
+        <h2 id="column-{{ column.pk }}">{{ column.title }}</h2>
+        <span class="count" data-count>{{ column.cards.all|length }}</span>
+        <a class="icon-btn" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa yeni kart" title="Yeni kart">{% icon 'plus' %}</a>
+        <a class="icon-btn" href="{% url 'column_edit' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununu düzenle" title="Sütunu düzenle">{% icon 'ellipsis' %}</a>
+      </header>
+      <ul class="card-list" data-column="{{ column.pk }}">
+        {% for card in column.cards.all %}
+          <li class="task" data-card="{{ card.pk }}" data-label="{{ card.label }}" data-assignee="{{ card.assignee }}" data-date="{{ card.due_date|date:'Y-m-d' }}">
+            <a class="task-body" href="{% url 'card_edit' board.pk card.pk %}" data-dialog>
+              {% if card.cover %}<img loading="lazy" class="cover cover-{{ card.cover }}" src="{% static 'ispanom/art/' %}cover-{{ card.cover }}.webp" alt="">{% endif %}
+              <div class="task-info">
+                {% if card.label %}<span class="tag tag-{{ card.label }}">{{ card.get_label_display }}</span>{% endif %}
+                <strong>{{ card.title }}</strong>
+                {% if card.description %}<span class="task-description">{{ card.description }}</span>{% endif %}
+                {% if card.due_date or card.assignee or card.progress or card.description %}
+                  <div class="metadata">
+                    {% if card.due_date %}<time datetime="{{ card.due_date|date:'Y-m-d' }}" title="{{ card.due_date|date:'j F Y' }}">{% icon 'calendar-days' %} {{ card.due_date|date:"j M" }}</time>{% endif %}
+                    {% if card.progress %}<span title="Kontrol listesi">{% icon 'square-check-big' %} {{ card.progress }}</span>{% endif %}
+                    {% if card.description %}<span title="Açıklama" aria-label="Açıklama">{% icon 'text-align-start' %}</span>{% endif %}
+                    {% if card.assignee %}{% avatar card.assignee %}{% endif %}
+                  </div>
+                {% endif %}
+              </div>
+            </a>
+            <button type="button" class="drag-handle icon-btn" hidden aria-label="{{ card.title }} kartını taşı" aria-describedby="move-help" title="Sürükle veya yön tuşlarını kullan">{% icon 'grip-vertical' %}</button>
+          </li>
+        {% endfor %}
+      </ul>
+      <a class="add-card" href="{% url 'card_create' board.pk column.pk %}" data-dialog aria-label="{{ column.title }} sütununa kart ekle">{% icon 'plus' %} Kart ekle</a>
+    </section>
+  {% empty %}
+    <div class="blank"><h2>Henüz sütun yok</h2><p>Kart eklemek için ilk sütununu oluştur.</p></div>
+  {% endfor %}
+  {% if board.columns.all %}<a class="new-column" data-dialog href="{% url 'column_create' board.pk %}" title="Sütun ekle" aria-label="Sütun ekle">{% icon 'plus' %}<span>Sütun ekle</span></a>{% endif %}
+</div>
 {% endblock %}

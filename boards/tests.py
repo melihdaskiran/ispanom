@@ -77,3 +77,59 @@ class BoardTests(TestCase):
             {"position": 1},
         )
         self.assertEqual(self.card_ids(self.target), [self.third.pk, self.first.pk])
+
+
+class GuestWorkspaceTests(TestCase):
+    def setUp(self):
+        self.board = self.client.get(reverse("home")).context["board"]
+
+    def test_guests_cannot_access_or_change_each_others_boards(self):
+        other = self.client_class()
+        other_board = other.get(reverse("home")).context["board"]
+        self.assertNotEqual(other_board, self.board)
+        for name in ("board_detail", "board_favorite", "board_delete"):
+            response = other.post(reverse(name, args=[self.board.pk]))
+            self.assertEqual(response.status_code, 404)
+        self.board.refresh_from_db()
+        self.assertFalse(self.board.favorite)
+        self.assertEqual(self.client.get(reverse("home")).context["board"], self.board)
+
+    def test_signup_keeps_edits_and_detaches_boards_from_the_guest_session(self):
+        card = self.board.columns.first().cards.first()
+        data = {
+            "title": "Yeni kampanya", "column": card.column_id, "assignee": "Özge",
+            "label": "marketing", "cover": "0", "checklist": "[x] Hedefler\nTakvim",
+            "due_date": "2028-07-12",
+        }
+        edit = reverse("card_edit", args=[self.board.pk, card.pk])
+        self.assertEqual(self.client.post(edit, data).status_code, 302)
+
+        password = "design-example-37."
+        response = self.client.post(reverse("signup"), {
+            "username": "elif", "password1": password, "password2": password,
+        })
+        self.assertRedirects(response, reverse("login"))
+        self.assertEqual(self.client.get(edit).status_code, 404)
+        self.client.post(reverse("login"), {"username": "elif", "password": password})
+        self.board.refresh_from_db()
+        self.assertIsNone(self.board.guest_session_id)
+        self.assertEqual(self.board.owner.username, "elif")
+        card.refresh_from_db()
+        self.assertEqual(card.title, data["title"])
+        self.assertEqual(card.progress, "1/2")
+        self.assertEqual(card.due_date.isoformat(), data["due_date"])
+        self.assertContains(self.client.get(reverse("board_detail", args=[self.board.pk])), card.title)
+
+    def test_login_transfers_only_the_current_session_when_requested(self):
+        other = self.client_class()
+        other_board = other.get(reverse("home")).context["board"]
+        user = get_user_model().objects.create_user(username="deniz", password="example-pass")
+        self.client.post(reverse("login"), {
+            "username": user.username, "password": "example-pass", "import_boards": "on",
+        })
+        self.assertEqual(list(user.boards.all()), [self.board])
+        self.assertEqual(other.get(reverse("home")).context["board"], other_board)
+
+    def test_guest_edits_are_removed_with_the_session(self):
+        self.client.session.flush()
+        self.assertFalse(Board.objects.filter(pk=self.board.pk).exists())
