@@ -53,11 +53,13 @@ Pano başlığının yanındaki **… → Aktivite geçmişi** menüsünden değ
 
 ## Ekiple çalışma
 
-1. Giriş yapıp **Panolarım → Çalışma alanları** bölümünde bir alan oluştur.
-2. **Üye davet et** bölümünde kayıtlı bir kullanıcı adı ve rol seç. Davet uygulama içindeki **Bildirimler** bölümüne gider. Davetli kabul edene kadar panoları göremez. Bekleyen davetleri üye menüsünden iptal edebilirsin.
-3. Alanda **Yeni pano** ile başla. Alan sahibi kendi kişisel panosunu da taşıyabilir. Bu işlem geri alınamaz ve panodaki tüm kartlar, yorumlar ve ekler alan üyelerine açılır.
-4. Ekip kartında **Sorumlu** listesinden bir üye seç. Taşınmış panolardaki eski isimler otomatik olarak herhangi bir hesapla eşleştirilmez.
-5. Kayıtlı bir kartı açıp **Yorumlar ve dosyalar** bölümünden mesaj veya dosya gönder. **Gönder** yalnızca yorumu ve eki kaydeder. Kart değişikliklerini ayrıca **Kaydet** ile onayla.
+1. Giriş yapıp kişisel panonda **Ekip kur** düğmesine bas. Yeni bir ekip kurarken ilk üyeyi davet edebilir veya **Mevcut ekibimle paylaş** ile sahibi olduğun bir çalışma alanını seçebilirsin. Misafirsen önce kayıt ol veya girişte panolarını aktar.
+2. Paylaşmadan önce ekip üyelerini kontrol et. **Taşıma geri alınamaz.** Kartlar, yorumlar ve dosyalar alanın tüm üyelerine açılır. Birine yalnızca bu panoyu göstermek için ayrı bir ekip kur.
+3. Paylaşılan panoda **Ekip** düğmesi alan sahibi ve daveti kabul etmiş üyelerin sayısını gösterir. Düğmeye basıp kayıtlı bir kullanıcı adı ve rol seç. Davet, aynı İşPanom kurulumundaki kullanıcının **Bildirimler** ekranına gelir. Kabul edince alanın tüm panolarına erişebilir.
+4. **Yönet** ile rolü değiştir, bekleyen daveti iptal et veya **Üyeyi çıkar** işlemini onayla. Alan sahibi dışındaki üyeler **Ekipten ayrıl** seçeneğini kullanabilir.
+5. Kartta **Sorumlu** listesinden bir üye seç. Taşınmış panolardaki eski isimler otomatik olarak herhangi bir hesapla eşleştirilmez. **Yorumlar ve dosyalar** bölümünde **Gönder** yalnızca yorumu ve eki kaydeder. Kart değişikliklerini ayrıca **Kaydet** ile onayla.
+
+**Panolarım → Çalışma alanları** bölümünden boş bir ekip oluşturabilir veya yeni bir ekip panosu açabilirsin. `127.0.0.1` adresindeki sunucuya yalnızca aynı bilgisayardan erişilebilir. Farklı bilgisayarlara klonlanan depoların SQLite verileri birbirinden bağımsızdır.
 
 ![Örnek çalışma alanı, davet formu ve üye rolleri](ekip.png)
 

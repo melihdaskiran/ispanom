@@ -17,6 +17,22 @@
     return new DOMParser().parseFromString(await response.text(), "text/html");
   }
 
+  async function refreshMembers(page) {
+    const panel = editor.querySelector("[data-team-panel]");
+    const editing = () => editor.hasAttribute("aria-busy") || panel.querySelector(".manage[open]");
+    if (!panel || panel.dataset.teamRevision === page.querySelector("[data-board]").dataset.teamRevision || editing()) return;
+    const result = await pageAt(panel.dataset.teamPanel);
+    const updated = result?.querySelector("[data-team-panel]");
+    if (!updated || !panel.isConnected || editing()) return;
+    if (panel.dataset.admin !== updated.dataset.admin || !panel.querySelector("#members")) {
+      panel.replaceWith(updated);
+    } else {
+      // Preserve an invitation being typed while another user accepts theirs.
+      panel.querySelector("#members").replaceWith(updated.querySelector("#members"));
+      panel.dataset.teamRevision = updated.dataset.teamRevision;
+    }
+  }
+
   async function refresh(state) {
     lastState = state;
     badge.textContent = state.count;
@@ -51,9 +67,13 @@
         location.replace(document.querySelector(".brand").href);
         return;
       }
-      if (Number(document.querySelector("[data-board]").dataset.revision) === state.revision) return;
+      if (Number(document.querySelector("[data-board]").dataset.revision) === state.revision) {
+        await refreshMembers(document);
+        return;
+      }
       const fresh = await pageAt(location.href);
       if (!fresh?.querySelector("[data-board]")) return;
+      await refreshMembers(fresh);
       const discussion = editor.querySelector("[data-thread]");
       if (discussion) {
         const card = await pageAt(discussion.dataset.thread);
@@ -117,7 +137,7 @@
   window.addEventListener("pagehide", stop);
   window.addEventListener("pageshow", connect);
   document.addEventListener("toggle", (event) => {
-    if (event.target.matches("#main details") && !event.target.open && lastState) refresh(lastState);
+    if (event.target.matches("#main details, #editor .manage") && !event.target.open && lastState) refresh(lastState);
   }, true);
 
   document.addEventListener("change", (event) => {

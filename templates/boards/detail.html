@@ -6,7 +6,7 @@
 {% block scripts %}
   <script defer src="{% static 'ispanom/vendor/sortable-1.15.6.min.js' %}"></script>
   <script defer src="{% static 'ispanom/planning.js' %}"></script>
-  <script defer src="{% static 'ispanom/board.js' %}"></script>
+  <script defer src="{% static 'ispanom/board.js' %}?v=team-1"></script>
 {% endblock %}
 {% block content %}
 <header class="toolbar">
@@ -24,6 +24,7 @@
       <div class="menu">
         {% if admin %}<a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>{% endif %}
         {% if editable %}<a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>{% endif %}
+        <a href="{% url 'board_team' board.pk %}" data-dialog>{% icon 'users' %} Ekip ve paylaşım</a>
         <a href="{% url 'board_history' board.pk %}">{% icon 'history' %} Aktivite geçmişi</a>
         <button type="button" data-background aria-pressed="false">{% icon 'image' %} Sade arka plan</button>
       </div>
@@ -46,6 +47,9 @@
       <button data-layout="calendar" aria-pressed="false">{% icon 'calendar-days' %} Takvim</button>
       <button data-layout="gantt" aria-pressed="false">Gantt</button>
     </div>
+    <a href="{% url 'board_team' board.pk %}" class="btn glass team-trigger" data-dialog aria-haspopup="dialog">
+      {% icon 'users' %}{% if board.space_id %}Ekip <span>{{ member_count }}<span class="sr"> üye</span></span>{% else %}Ekip kur{% endif %}
+    </a>
     <details class="dropdown end filters">
       <summary class="btn glass" aria-label="Filtrele" title="Filtrele">{% icon 'sliders-horizontal' %} <span>Filtrele</span></summary>
       <form class="menu" id="filters">
@@ -99,7 +103,7 @@
 </div>
 <section class="planning" hidden></section>
 <p id="move-help" class="sr">Kartı yön tuşlarıyla taşı.</p>
-<div class="kanban" data-editable="{{ editable|yesno:'yes,no' }}" data-revision="{{ board.revision }}" data-board="{{ board.pk }}" data-move-url="{% url 'card_move' board.pk %}">
+<div class="kanban" data-editable="{{ editable|yesno:'yes,no' }}" data-revision="{{ board.revision }}" data-board="{{ board.pk }}" data-team-revision="{{ board.space.revision }}" data-move-url="{% url 'card_move' board.pk %}">
   {% for column in board.columns.all %}
     <section class="column" aria-labelledby="column-{{ column.pk }}">
       <header class="column-header">

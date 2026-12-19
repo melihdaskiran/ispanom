@@ -1,0 +1,30 @@
+{% load studio %}
+<div class="team-row">
+  {% avatar member.user.username %}
+  <span class="grow">
+    <strong>{{ member.user.username }}{% if member.user == user %} (sen){% endif %}</strong>
+    <small>{{ member.get_role_display }}</small>
+  </span>
+  {% if admin and member.role != 'admin' or space.owner == user %}
+    <details class="manage member-edit">
+      <summary class="btn secondary" aria-label="{{ member.user.username }} üyeliğini yönet">Yönet {% icon 'chevron-down' %}</summary>
+      <form method="post" class="team-row" action="{% url 'member' space.pk member.pk %}">
+        {% csrf_token %}
+        {% if board %}<input type="hidden" name="return_board" value="{{ board.pk }}">{% endif %}
+        <select name="role" aria-label="{{ member.user.username }} için rol">
+          {% for value, label in roles %}<option value="{{ value }}" {% if member.role == value %}selected{% endif %}>{{ label }}</option>{% endfor %}
+        </select>
+        <button class="btn secondary">Kaydet</button>
+        {% if member.accepted %}
+          <details class="remove-member">
+            <summary class="danger-link">Üyeyi çıkar</summary>
+            <p>{{ member.user.username }} bu alandaki tüm panolara erişimini kaybedecek ve kart atamaları kaldırılacak.</p>
+            <button class="btn danger" name="action" value="remove">Çıkarmayı onayla</button>
+          </details>
+        {% else %}
+          <button class="danger-link" name="action" value="cancel">Daveti iptal et</button>
+        {% endif %}
+      </form>
+    </details>
+  {% endif %}
+</div>

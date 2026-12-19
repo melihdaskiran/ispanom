@@ -1,7 +1,9 @@
 from django import forms
+from django.contrib.auth import get_user_model
+from django.db.models import Prefetch
 from django.utils import timezone
 
-from .models import Board, Card, Column, Role, Workspace
+from .models import Board, Card, Column, Membership, Role, Workspace
 from .recurrence import is_completed, next_due
 from .workspace import participants, spaces_for
 
@@ -103,6 +105,42 @@ class CardForm(forms.ModelForm):
 class InviteForm(forms.Form):
     username = forms.CharField(label="Kullanıcı adı", max_length=150)
     role = forms.ChoiceField(label="Rol", choices=Role.choices, initial=Role.EDITOR)
+
+    def clean_username(self):
+        username = self.cleaned_data["username"]
+        if not username:
+            return None
+        user = get_user_model().objects.filter(username=username, is_active=True).first()
+        if not user:
+            raise forms.ValidationError("Bu kullanıcı adıyla kayıtlı bir hesap bulunamadı.")
+        return user
+
+
+class StartTeamForm(InviteForm):
+    name = forms.CharField(label="Ekip adı", max_length=80, required=False)
+    space = forms.ModelChoiceField(queryset=Workspace.objects.none(), required=False,
+                                   label="Çalışma alanı", empty_label="Alan seç")
+    confirm = forms.BooleanField(error_messages={"required": "Panoyu paylaşmak için onay ver."})
+
+    def __init__(self, *args, owner, **kwargs):
+        super().__init__(*args, **kwargs)
+        self.owner = owner
+        self.fields["space"].queryset = owner.owned_spaces.order_by("name", "pk").prefetch_related(
+            Prefetch("members", queryset=Membership.objects.select_related("user").order_by("user__username"))
+        )
+        self.fields["username"].required = False
+        self.fields["role"].required = False
+
+    def clean(self):
+        data = super().clean()
+        if "space" in self.data:
+            if not data.get("space") or data.get("username") or data.get("name"):
+                self.add_error("space", "Panoyu taşımak için kendi çalışma alanlarından birini seç.")
+        elif not data.get("name"):
+            self.add_error("name", "Ekibine bir ad ver.")
+        if data.get("username") == self.owner:
+            self.add_error("username", "Alan sahibi olarak zaten ekibin bir üyesisin.")
+        return data
 
 
 class ActivityForm(forms.Form):

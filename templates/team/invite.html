@@ -1,0 +1,11 @@
+{% load studio %}
+<h2>Üye davet et</h2>
+<p>Davet, kayıtlı kullanıcının bildirimlerine gider. Kabul edenler bu çalışma alanındaki <strong>tüm panolara</strong> erişebilir.</p>
+<form class="fields invite-form" action="{% url 'invite' space.pk %}" method="post">
+  {% csrf_token %}
+  {% if board %}<input type="hidden" name="return_board" value="{{ board.pk }}">{% endif %}
+  {% for field in form %}
+    <div class="field"><label for="{{ field.id_for_label }}">{{ field.label }}</label>{{ field }}</div>
+  {% endfor %}
+  <button class="btn primary wide">{% icon 'send' %} Davet gönder</button>
+</form>

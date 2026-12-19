@@ -6,10 +6,10 @@
 
 <!-- devir-kontrol -->
 
-- **Son çalışma** — Oturumlar arasında bilgi kaybını önlemek için bu dosya, `AGENTS.md` ve README bağlantıları eklendi. [GitHub Actions kontrolü](.github/workflows/devir.yml), `main` dalına özet güncellenmeden değişiklik gelirse ilgili geçmişi burada işaretler. Uygulama davranışı değişmedi.
-- **Son ürün değişikliği** — [Faz 2](https://github.com/melihdaskiran/ispanom/commit/4c8d1ee851b9dec87c64a1531d378c761fab857c) üzerine [Ege temalı ana sayfa](https://github.com/melihdaskiran/ispanom/commit/ef27e4cf15a0618650758f6246c87f5df85f6cad) tamamlandı. Kullanıcı bu tasarımı seçti.
-- **Doğrulama** — Bu devir sırasında 47 Django testi tekrar geçti. Masaüstü ve mobil görünümler, kart taşıma, ürün turu ve örnek panoya dönüş ana sayfa tesliminde tarayıcıda kontrol edildi. Bu devir güncellemesinde bağlantılar ve otomatik uyarı mantığı yerel olarak kontrol edildi.
-- **Sıradaki iş** — Bekleyen bir ürün talebi yok. Kullanıcının yeni görevini al. Herhangi bir otomatik uyarı varsa önce işaret edilen değişiklikleri incele.
+- **Son çalışma** — Ekip yönetimi daha kolay bulunsun diye kişisel panolara **Ekip kur**, ortak panolara üye sayılı **Ekip** düğmesi eklendi. [Ekip paneli](templates/team/board_team.html), [formlar](boards/forms.py) ve [ekip işlemleri](boards/team.py) üzerinden alan kurma, paylaşma, davet, rol değiştirme, çıkarma ve ayrılma yapılabiliyor. Yetkiler çalışma alanı düzeyinde. Taşıma geri alınamaz.
+- **Düzeltmeler** — [Pano seçenekleri ve filtreler](static/ispanom/site.css) açıklamalı panolarda da sütunların üzerinde açılıyor. [Canlı güncelleme](static/ispanom/live.js) açık davet taslağını koruyor. Kabul edilen davet eski iptal formuyla silinmiyor.
+- **Doğrulama** — [Yeni ekip testleri](boards/test_board_team.py) dahil 58 Django testi geçti. Geçici verilerle iki ayrı tarayıcı oturumunda davet, kabul, canlı üye sayısı, rol, çıkarma, ayrılma ve iptal kontrol edildi. Masaüstü, tablet ve mobilde menüler denendi. Şema değişmedi.
+- **Sıradaki iş** — Açık ürün talebi yok. Uygulama yerel çalışıyor. Farklı cihazlardan ortak erişim için ayrıca barındırma kararı gerekir. Dağıtım yapılmadı. [Ege temalı ana sayfa](https://github.com/melihdaskiran/ispanom/commit/ef27e4cf15a0618650758f6246c87f5df85f6cad) kullanıcının seçtiği tasarım.
 
 ## Önce depoyu eşitle
 

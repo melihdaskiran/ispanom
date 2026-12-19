@@ -56,6 +56,7 @@ def board_detail(request, board_id):
         "editable": role in (Role.ADMIN, Role.EDITOR),
         "board": board,
         "people": list(people),
+        "member_count": 1 + board.space.members.filter(accepted=True).count() if board.space_id else 0,
         "labels": Card.LABELS,
         "priorities": Card.PRIORITIES,
         "recent_boards": user_boards(request)[:5],

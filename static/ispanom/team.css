@@ -38,11 +38,54 @@
 .role-guide { padding: 16px; border-radius: 14px; background: #f3f7fd; line-height: 1.8; margin-top: 18px; }
 .role-guide strong { color: var(--ink); }
 .pill { background: #ecf2ff; color: #244ab1; padding: 6px 10px; border-radius: 10px; font-size: 12px; font-weight: 750; }
-.manage[open] { width: 100%; }
-.manage[open] summary { margin-left: auto; }
+.member-edit[open], .remove-member { width: 100%; }
+.member-edit[open] > summary { display: flex; width: fit-content; margin: 0 0 6px auto; }
+.member-edit > summary { min-height: 34px; padding-inline: 12px; font-size: 13px; gap: 5px; }
+.member-edit .icon, .role-guide .icon { width: 15px; height: 15px; }
+.manage[open] > summary .icon-chevron-down, .role-guide[open] .icon-chevron-down { transform: rotate(180deg); }
 .manage form { padding: 5px 0; }
 .manage select { width: auto; flex: 1; }
 .manage .danger-link { margin: 0; }
+.team-trigger { color: var(--blue); }
+.team-trigger > span { padding: 2px 6px; border-radius: 8px; font-size: 12px; background: var(--surface); }
+.team-panel, .team-panel .panel-heading > div { min-width: 0; overflow-wrap: anywhere; }
+.team-panel .panel-heading { justify-content: start; gap: 12px; }
+.team-panel .panel-heading small { display: block; color: var(--muted); font-weight: 650; margin-top: 3px; }
+.team-panel .team-symbol { flex: none; }
+.team-panel .team-symbol .icon { width: 24px; height: 24px; }
+.team-panel .panel-heading .icon-btn { flex: none; margin-left: auto; }
+.team-panel .panel-heading h1 { font-size: 22px; }
+.team-panel h2, #members h2 { display: flex; align-items: center; gap: 8px; font-size: 17px; margin: 0; }
+#members .team-row + h2, .team-panel #members { border-top: 1px solid var(--line); padding-top: 18px; margin-top: 18px; }
+.team-panel .team-status { background: var(--surface-soft); padding: 10px 14px; border-radius: 12px; font-weight: 700; }
+.team-panel .team-status.error { color: var(--danger-text, #ae233b); }
+.share-consent { display: flex; align-items: flex-start; gap: 10px; font-size: 13px; line-height: 1.5; color: var(--text); }
+.share-consent input { margin-top: 2px; }
+.team-panel .share summary, .role-guide summary, .space-link {
+  display: flex; justify-content: space-between; align-items: center; gap: 8px; color: var(--blue); font-weight: 750;
+}
+.team-panel .share form, .leave-team { margin-top: 14px; }
+.space-options { min-width: 0; }
+.space-options label { display: flex; align-items: center; gap: 9px; padding: 10px; margin: 6px 0; border-radius: 12px; background: var(--surface-soft); font-size: 14px; cursor: pointer; }
+.space-options label:has(:checked) { outline: 2px solid var(--blue); }
+.space-options small { display: block; margin-top: 4px; color: var(--muted); }
+.role-guide[open] summary { margin-bottom: 8px; }
+.space-link { font-size: 14px; margin-top: 20px; }
+.team-panel button:disabled { opacity: .6; cursor: wait; }
+@media (min-width: 761px) and (max-width: 940px) {
+  .board-page .toolbar-actions { flex-wrap: wrap; }
+  .board-page .toolbar-actions .btn { padding-inline: 10px; }
+}
+@media (max-width: 760px) {
+  .toolbar-actions .team-trigger { margin-right: auto; }
+}
+@media (max-width: 480px) {
+  .team-panel .fields { grid-template-columns: minmax(0, 1fr); }
+  .team-panel .team-symbol { width: 38px; height: 38px; }
+  .team-panel .panel-heading h1 { font-size: 20px; }
+  .member-edit .team-row { gap: 8px; }
+  .member-edit .btn { padding-inline: 10px; }
+}
 .discussion { padding-top: 22px; margin-top: 22px; border-top: 1px solid var(--line); }
 .composer { background: #f6f9fe; padding: 12px; border-radius: 16px; }
 .composer .team-row { padding: 10px 0 0; justify-content: space-between; }

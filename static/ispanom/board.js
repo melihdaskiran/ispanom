@@ -223,7 +223,7 @@ function initBoard() {
     }
   }
   document.addEventListener("submit", (event) => {
-    if (event.target.matches(".composer")) return;
+    if (event.defaultPrevented || event.target.matches(".composer")) return;
     if (editor.contains(event.target) || event.target.id === "board-token") rememberPosition(event.target);
   }, {signal});
 

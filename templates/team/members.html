@@ -1,0 +1,29 @@
+{% load studio %}
+{% if pending %}
+  <h2>Bekleyen davetler <span class="count">{{ pending|length }}</span></h2>
+  {% for member in pending %}{% include 'team/member.html' %}{% endfor %}
+{% endif %}
+<h2>Üyeler <span class="count">{{ members|length|add:1 }}</span></h2>
+<div class="team-row">
+  {% avatar space.owner.username %}
+  <strong class="grow">{{ space.owner.username }}{% if user == space.owner %} (sen){% endif %}</strong>
+  <span class="pill">Alan sahibi</span>
+</div>
+{% for member in members %}{% include 'team/member.html' %}{% endfor %}
+<details class="role-guide">
+  <summary>Kim ne yapabilir? {% icon 'chevron-down' %}</summary>
+  <strong>Alan sahibi</strong> yönetici atayabilir ve kişisel panolarını taşıyabilir.<br>
+  <strong>Yönetici</strong> panoları, editörleri ve görüntüleyicileri yönetir.<br>
+  <strong>Editör</strong> kartları ve sütunları düzenler, yorum ve dosya ekler.<br>
+  <strong>Görüntüleyici</strong> panoları, yorumları ve ekleri inceleyebilir.
+</details>
+{% if user != space.owner %}
+  <details class="leave-team manage">
+    <summary class="danger-link">{% icon 'log-out' %} Ekipten ayrıl</summary>
+    <form method="post" action="{% url 'leave_space' space.pk %}">
+      {% csrf_token %}
+      <p>Ayrıldığında bu alandaki tüm panolara erişimin ve kart atamaların kaldırılır.</p>
+      <button class="btn danger" name="confirm" value="on">Ayrılmayı onayla</button>
+    </form>
+  </details>
+{% endif %}

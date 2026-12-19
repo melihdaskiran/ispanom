@@ -164,12 +164,12 @@ function enhanceChecklist(root) {
 enhanceChecklist(document);
 let pendingEditor;
 
-async function openEditor(url) {
+async function openEditor(url, options = {}) {
   pendingEditor?.abort();
   const controller = new AbortController();
   pendingEditor = controller;
   try {
-    const response = await fetch(url, {signal: controller.signal});
+    const response = await fetch(url, {...options, signal: controller.signal});
     const page = new DOMParser().parseFromString(await response.text(), "text/html");
     const panel = page.querySelector("main .panel");
     if (!response.ok || !panel || !panel.querySelector("#editor-title")) {
@@ -183,7 +183,7 @@ async function openEditor(url) {
     editor.scrollTop = 0;
     const title = editor.querySelector("#id_title");
     if (title && !title.value) title.focus({preventScroll: true});
-    else editor.querySelector("[data-close]")?.focus({preventScroll: true});
+    else (editor.querySelector('[aria-invalid="true"]') || editor.querySelector("[data-close]"))?.focus({preventScroll: true});
   } catch (error) {
     if (error.name !== "AbortError") notify("Bağlantı kurulamadı. Tekrar dene.", true);
   }
@@ -198,6 +198,21 @@ document.addEventListener("click", (event) => {
   openEditor(link.href);
 });
 editor.addEventListener("input", () => { editor.dataset.modified = "true"; });
+editor.addEventListener("submit", async (event) => {
+  const form = event.target;
+  if (!form.closest("[data-team-panel]") || form.closest(".leave-team")) return;
+  event.preventDefault();
+  if (editor.hasAttribute("aria-busy")) return;
+  const body = new FormData(form, event.submitter);
+  editor.setAttribute("aria-busy", "true");
+  form.querySelectorAll("button").forEach(button => { button.disabled = true; });
+  try {
+    await openEditor(form.getAttribute("action"), {method: "POST", body});
+  } finally {
+    editor.removeAttribute("aria-busy");
+    form.querySelectorAll("button").forEach(button => { button.disabled = false; });
+  }
+});
 for (const panel of [help, editor]) {
   panel.addEventListener("click", (event) => {
     if (event.target.closest("[data-close]")) {

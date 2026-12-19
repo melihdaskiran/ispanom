@@ -1,0 +1,63 @@
+{% extends "base.html" %}
+{% load studio %}
+{% block title %}Ekip · {{ board.title }} | İşPanom{% endblock %}
+{% block notice %}{% endblock %}
+{% block content %}
+<section class="panel team-panel" data-team-panel="{% url 'board_team' board.pk %}" data-team-revision="{{ space.revision }}" data-admin="{{ admin|yesno:'yes,no' }}">
+  <header class="panel-heading">
+    <span class="team-symbol">{% icon 'users' %}</span>
+    <div>
+      <h1 id="editor-title">{% if space %}{{ space.name }}{% else %}Ekip kur{% endif %}</h1>
+      <small>{{ board.title }}</small>
+    </div>
+    <a class="icon-btn" href="{% url 'board_detail' board.pk %}" data-close aria-label="Panoya dön">{% icon 'x' %}</a>
+  </header>
+  {% for message in messages %}<p class="team-status {{ message.tags }}" role="status">{{ message }}</p>{% endfor %}
+  {% if not user.is_authenticated %}
+    <p>Ekibini davet etmek, kartları üyelere atamak ve birlikte çalışmak için bir hesap aç. Kayıt olduğunda misafir panoların hesabına taşınır.</p>
+    <div class="team-actions">
+      <a class="btn primary" href="{% url 'signup' %}">Kayıt ol {% icon 'arrow-right' %}</a>
+      <a class="btn secondary" href="{% url 'login' %}">Giriş yap</a>
+    </div>
+    <p>Hesabın varsa girişte <strong>Misafir panolarımı hesabıma aktar</strong> seçeneğini işaretle. Aksi hâlde misafir panoların silinir.</p>
+  {% elif not space %}
+    <p>Panonu bir çalışma alanına taşı. Ekibinle kartları paylaş, görev ata ve yorum yap.</p>
+    {% if form.errors %}<div role="alert">{% for field in form %}{{ field.errors }}{% endfor %}{{ form.non_field_errors }}</div>{% endif %}
+    <form method="post" action="{% url 'board_team' board.pk %}" class="fields">
+      {% csrf_token %}
+      <div class="field wide"><label for="id_name">Yeni ekip adı</label>{{ form.name }}</div>
+      <div class="field"><label for="id_username">Kullanıcı adı (isteğe bağlı)</label>{{ form.username }}</div>
+      <div class="field"><label for="id_role">Davetlinin rolü</label>{{ form.role }}</div>
+      <label class="share-consent wide"><input type="checkbox" name="confirm" required> Kartların, yorumların ve dosyaların katılan tüm üyelere açılmasını onaylıyorum. Taşıma geri alınamaz.</label>
+      <button class="btn primary wide">{% icon 'users' %} Ekip kur ve paylaş</button>
+    </form>
+    {% if form.fields.space.queryset or existing %}
+      <details class="share" {% if existing %}open{% endif %}>
+        <summary>Mevcut ekibimle paylaş {% icon 'chevron-down' %}</summary>
+        <form method="post" action="{% url 'board_team' board.pk %}" class="stack">
+          {% csrf_token %}
+          <fieldset class="space-options">
+            <legend>Çalışma alanı seç</legend>
+            {% for target in form.fields.space.queryset %}
+              <label>
+                <input type="radio" name="space" value="{{ target.pk }}" required>
+                <span><strong>{{ target.name }} · #{{ target.pk }}</strong>
+                  <small>Sen{% for member in target.members.all %}, {{ member.user.username }}{% if not member.accepted %} (davetli){% endif %}{% endfor %}</small>
+                </span>
+              </label>
+            {% endfor %}
+          </fieldset>
+          <label class="share-consent"><input type="checkbox" name="confirm" required> Kartların, yorumların ve dosyaların bu alanın tüm üyelerine açılmasını onaylıyorum. Taşıma geri alınamaz.</label>
+          <button class="btn secondary">Taşı ve paylaş</button>
+        </form>
+      </details>
+    {% endif %}
+  {% else %}
+    {% if admin %}{% include 'team/invite.html' %}{% else %}
+      <p>Bu çalışma alanındaki tüm panoları ekibinle paylaşıyorsun. Davetleri ve üyelikleri yöneticiler düzenler.</p>
+    {% endif %}
+    <section id="members">{% include 'team/members.html' %}</section>
+    <a class="space-link" href="{% url 'space' space.pk %}">Çalışma alanını aç {% icon 'arrow-right' %}</a>
+  {% endif %}
+</section>
+{% endblock %}

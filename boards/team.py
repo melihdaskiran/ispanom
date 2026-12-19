@@ -1,7 +1,6 @@
 from io import BytesIO
 
 from django.contrib import messages
-from django.contrib.auth import get_user_model
 from django.contrib.auth.decorators import login_required
 from django.core.exceptions import PermissionDenied
 from django.db import transaction
@@ -9,9 +8,9 @@ from django.db.models import F
 from django.http import FileResponse, HttpResponseBadRequest
 from django.shortcuts import get_object_or_404, redirect, render
 from django.utils import timezone
-from django.views.decorators.http import require_POST
+from django.views.decorators.http import require_http_methods, require_POST
 
-from .forms import ActivityForm, InviteForm
+from .forms import ActivityForm, InviteForm, StartTeamForm
 from .history import record
 from .models import Activity, Board, Card, Notification, Role, WorkSession, Workspace
 from .workspace import board_role, participants, spaces_for, user_boards
@@ -46,19 +45,83 @@ def admin_space(user, pk):
     return get_object_or_404(spaces_for(user, [Role.ADMIN]).select_for_update(), pk=pk)
 
 
+def team_context(space, user):
+    admin = space.role_for(user) == Role.ADMIN
+    members = space.members.select_related("user").order_by("user__username")
+    roles = Role.choices if user == space.owner else Role.choices[1:]
+    form = InviteForm()
+    form.fields["role"].choices = roles
+    return {
+        "space": space, "admin": admin, "roles": roles, "form": form,
+        "members": members.filter(accepted=True),
+        "pending": members.filter(accepted=False) if admin else [],
+    }
+
+
 @login_required
 def space_detail(request, pk):
     space = get_object_or_404(spaces_for(request.user).select_related("owner"), pk=pk)
-    admin = space.role_for(request.user) == Role.ADMIN
-    members = space.members.select_related("user").order_by("-accepted", "user__username")
-    roles = Role.choices if request.user == space.owner else Role.choices[1:]
-    form = InviteForm()
-    form.fields["role"].choices = roles
-    return render(request, "team/space.html", {
-        "space": space, "admin": admin, "roles": roles, "form": form,
-        "members": members if admin else members.filter(accepted=True),
-        "personal": request.user.boards.filter(space=None) if space.owner == request.user else [],
-    })
+    context = team_context(space, request.user)
+    if space.owner_id == request.user.pk:
+        context["personal"] = request.user.boards.filter(space=None)
+    return render(request, "team/space.html", context)
+
+
+def move_to_space(request, board, space):
+    bump_space(space.pk)
+    board.space = space
+    board.revision += 1
+    board.save(update_fields=["space", "revision"])
+    record(request, board, "Pano çalışma alanına taşındı", title=board.title)
+
+
+@require_http_methods(["GET", "POST"])
+@transaction.atomic
+def board_team(request, board_id):
+    if request.method == "POST":
+        if not request.user.is_authenticated:
+            raise PermissionDenied
+        board = get_object_or_404(
+            request.user.boards.select_for_update(), pk=board_id, space=None
+        )
+    else:
+        board = get_object_or_404(user_boards(request).select_related("space__owner"), pk=board_id)
+
+    context = {"board": board}
+    if board.space_id:
+        context.update(team_context(board.space, request.user))
+    elif request.user.is_authenticated:
+        form = StartTeamForm(
+            request.POST if request.method == "POST" else None, owner=request.user,
+            initial={"name": f"{board.title[:73]} Ekibi"},
+        )
+        if form.is_valid():
+            data = form.cleaned_data
+            space = data["space"] or Workspace.objects.create(owner=request.user, name=data["name"])
+            move_to_space(request, board, space)
+            if data["username"]:
+                space.members.create(
+                    user=data["username"], invited_by=request.user, role=data["role"] or Role.EDITOR
+                )
+                messages.success(request, "Ekip kuruldu ve davet gönderildi.")
+            else:
+                messages.success(request, "Pano ekiple paylaşıldı.")
+            return redirect("board_team", board.pk)
+        context["form"] = form
+        context["existing"] = "space" in request.POST
+    return render(request, "team/board_team.html", context)
+
+
+def team_redirect(request, space):
+    board_id = request.POST.get("return_board", "")
+    if board_id.isdecimal() and len(board_id) <= 18 and space.boards.filter(pk=board_id).exists():
+        return redirect("board_team", int(board_id))
+    return redirect("space", space.pk)
+
+
+def members_changed(space):
+    bump_space(space.pk)
+    space.boards.update(revision=F("revision") + 1)
 
 
 @login_required
@@ -68,20 +131,19 @@ def invite(request, pk):
     space = admin_space(request.user, pk)
     form = InviteForm(request.POST)
     if not form.is_valid():
-        return HttpResponseBadRequest()
+        messages.error(request, next(iter(form.errors.values()))[0])
+        return team_redirect(request, space)
     role = form.cleaned_data["role"]
     if role == Role.ADMIN and space.owner_id != request.user.pk:
         raise PermissionDenied
-    user = get_user_model().objects.filter(username=form.cleaned_data["username"], is_active=True).first()
-    if not user:
-        messages.error(request, "Bu kullanıcı adıyla kayıtlı bir hesap bulunamadı.")
-    elif user == space.owner or space.members.filter(user=user).exists():
+    user = form.cleaned_data["username"]
+    if user == space.owner or space.members.filter(user=user).exists():
         messages.error(request, "Bu kişi zaten üye veya davetli.")
     else:
         space.members.create(user=user, role=role, invited_by=request.user)
-        bump_space(pk)
+        members_changed(space)
         messages.success(request, "Davet kullanıcının bildirimlerine gönderildi.")
-    return redirect("space", pk)
+    return team_redirect(request, space)
 
 
 @login_required
@@ -94,13 +156,47 @@ def respond(request, pk):
     action = request.POST.get("action")
     if action not in ("accept", "decline"):
         return HttpResponseBadRequest()
-    bump_space(membership.space_id)
+    members_changed(membership.space)
     if action == "accept":
         membership.accepted = True
         membership.save(update_fields=["accepted"])
         return redirect("space", membership.space_id)
     membership.delete()
     return redirect("inbox")
+
+
+def finish_member_timers(member):
+    timers = WorkSession.objects.filter(
+        user=member.user, finished_at=None, card__column__board__space=member.space
+    )
+    for timer in timers:
+        timer.finish(timezone.now())
+
+
+def remove_member(member):
+    if member.accepted:
+        finish_member_timers(member)
+        Card.objects.filter(column__board__space=member.space, assigned_to=member.user).update(
+            assigned_to=None, version=F("version") + 1
+        )
+        member.user.notifications.filter(card__column__board__space=member.space).delete()
+    member.delete()
+
+
+@login_required
+@require_POST
+@transaction.atomic
+def leave_space(request, pk):
+    if request.POST.get("confirm") != "on":
+        return HttpResponseBadRequest()
+    space = get_object_or_404(spaces_for(request.user).select_for_update(), pk=pk)
+    if space.owner_id == request.user.pk:
+        raise PermissionDenied
+    member = get_object_or_404(space.members.select_for_update(), user=request.user, accepted=True)
+    remove_member(member)
+    members_changed(space)
+    messages.success(request, "Çalışma alanından ayrıldın.")
+    return redirect("board_index")
 
 
 @login_required
@@ -112,27 +208,23 @@ def change_member(request, pk, member_id):
     role = request.POST.get("role")
     if space.owner_id != request.user.pk and Role.ADMIN in (member.role, role):
         raise PermissionDenied
-    removing = request.POST.get("action") == "remove"
-    if removing or role == Role.VIEWER:
-        timers = WorkSession.objects.filter(user=member.user, finished_at=None, card__column__board__space=space)
-        for timer in timers:
-            timer.finish(timezone.now())
-    if removing:
-        Card.objects.filter(column__board__space=space, assigned_to=member.user).update(
-            assigned_to=None, version=F("version") + 1
-        )
-        member.user.notifications.filter(card__column__board__space=space).delete()
-        member.delete()
-        messages.success(request, "Üyelik veya davet kaldırıldı.")
+    action = request.POST.get("action")
+    if action == "cancel" and member.accepted:
+        messages.error(request, "Davet zaten kabul edildi. Üyelik korunuyor.")
+        return team_redirect(request, space)
+    if action in ("remove", "cancel"):
+        remove_member(member)
+        messages.success(request, "Üye ekipten çıkarıldı." if member.accepted else "Davet iptal edildi.")
     elif role in Role.values:
+        if role == Role.VIEWER and member.accepted:
+            finish_member_timers(member)
         member.role = role
         member.save(update_fields=["role"])
         messages.success(request, "Rol güncellendi.")
     else:
         return HttpResponseBadRequest()
-    bump_space(pk)
-    space.boards.update(revision=F("revision") + 1)
-    return redirect("space", pk)
+    members_changed(space)
+    return team_redirect(request, space)
 
 
 @login_required
@@ -146,11 +238,7 @@ def share(request, pk):
     board = get_object_or_404(
         request.user.boards.select_for_update(), pk=board_id, space=None
     )
-    bump_space(pk)
-    board.space = space
-    board.revision += 1
-    board.save(update_fields=["space", "revision"])
-    record(request, board, "Pano çalışma alanına taşındı", title=board.title)
+    move_to_space(request, board, space)
     messages.success(request, "Pano çalışma alanına taşındı.")
     return redirect("board_detail", board.pk)
 

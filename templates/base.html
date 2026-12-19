@@ -9,11 +9,11 @@
   <title>{% block title %}İşPanom{% endblock %}</title>
   <link rel="icon" href="{% static 'ispanom/mark.svg' %}">
   <link rel="preload" href="{% static 'ispanom/fonts/manrope-latin-wght-normal.woff2' %}" as="font" type="font/woff2" crossorigin>
-  <link rel="stylesheet" href="{% static 'ispanom/site.css' %}">
-  <script defer src="{% static 'ispanom/site.js' %}"></script>
-  <link rel="stylesheet" href="{% static 'ispanom/team.css' %}">
+  <link rel="stylesheet" href="{% static 'ispanom/site.css' %}?v=team-1">
+  <script defer src="{% static 'ispanom/site.js' %}?v=team-1"></script>
+  <link rel="stylesheet" href="{% static 'ispanom/team.css' %}?v=team-1">
   <link rel="stylesheet" href="{% static 'ispanom/theme.css' %}">
-  {% if user.is_authenticated %}<script defer src="{% static 'ispanom/live.js' %}"></script>{% endif %}
+  {% if user.is_authenticated %}<script defer src="{% static 'ispanom/live.js' %}?v=team-1"></script>{% endif %}
   {% if user.is_authenticated or request.session.guest_workspace %}
     <link rel="stylesheet" href="{% static 'ispanom/timer.css' %}">
     <script defer src="{% static 'ispanom/timer.js' %}"></script>
@@ -86,9 +86,7 @@
     {% if not user.is_authenticated %}<p>Misafir olarak yaptığın değişiklikler bu tarayıcı oturumuna bağlı. Panolarını saklamak için <a href="{% url 'signup' %}">kayıt ol</a> veya giriş yaparken panolarını aktar.</p>{% endif %}
     <p>Kartı açmak için tıkla, taşımak için sürükle. Dokunmatik ekranda kartı kısa süre basılı tut.</p>
     <p>Kartlara sorumlu adı ekleyebilir ve panodaki profil simgelerine dokunarak görevleri süzebilirsin. Sorumlu adı eklemek pano erişimi vermez.</p>
-    {% if user.is_authenticated %}
-      <p><a href="{% url 'spaces' %}">Çalışma alanları</a> bölümünde ekibini kur. Davetler <a href="{% url 'inbox' %}">Bildirimler</a> ekranına gelir. Paylaşılan panolarda kartları üyelere atayabilirsin.</p>
-    {% endif %}
+    <p>Panoda <b>Ekip kur</b> ile paylaşımı başlat. Ortak panoda <b>Ekip</b> düğmesi üyeleri gösterir. {% if user.is_authenticated %}Davetler <a href="{% url 'inbox' %}">Bildirimler</a> ekranına gelir.{% else %}Üye davet etmek için hesap gerekir.{% endif %}</p>
     <p>Kaydedilmiş bir kartta <b>Zaman takibi</b> ile Pomodoro veya kronometre başlatabilirsin. Kartın tekrar ayarını son tarihin altında bulabilirsin.</p>
     <p>Pano başlığının yanındaki menüden <b>Aktivite geçmişi</b> ekranına ulaşabilirsin.</p>
     <h3>Pano kısayolları</h3>
