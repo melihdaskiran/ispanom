@@ -36,7 +36,7 @@ if DEBUG and preview_host:
     CSRF_TRUSTED_ORIGINS.append(f"https://{preview_host}")
 
 LOGIN_URL = "login"
-LOGIN_REDIRECT_URL = "home"
+LOGIN_REDIRECT_URL = "board_index"
 LOGOUT_REDIRECT_URL = "login"
 
 

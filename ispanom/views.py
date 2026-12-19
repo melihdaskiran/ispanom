@@ -24,7 +24,7 @@ class SignUpView(CreateView):
 
     def dispatch(self, request, *args, **kwargs):
         if request.user.is_authenticated:
-            return redirect("home")
+            return redirect("board_index")
         return super().dispatch(request, *args, **kwargs)
 
     @transaction.atomic

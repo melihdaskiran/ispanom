@@ -1,0 +1,51 @@
+{% load static studio %}
+<div class="preview-task"{% if demo %} data-task="{{ kind }}"{% endif %}>
+  <div class="preview-paper">
+    {% if kind == "art" %}
+      <img class="preview-cover" src="{% static 'ispanom/art/cover-2.webp' %}" width="768" height="512" alt="">
+    {% endif %}
+    <div class="preview-label">
+      {% if kind == "art" %}
+        <span class="preview-tag tag-design">Tasarım</span>
+      {% elif kind == "web" %}
+        <span class="preview-tag tag-web">Geliştirme</span>
+      {% else %}
+        <span class="preview-tag tag-launch">Pazarlama</span>
+      {% endif %}
+      {% if demo %}
+        <div class="preview-moves" hidden>
+          <button type="button" data-step="-1" aria-label="Önceki sütuna taşı">{% icon "arrow-left" %}</button>
+          <button type="button" data-step="1" aria-label="Sonraki sütuna taşı">{% icon "arrow-right" %}</button>
+        </div>
+      {% else %}
+        {% icon "ellipsis" %}
+      {% endif %}
+    </div>
+    <strong>{{ title }}</strong>
+    {% if kind != "art" %}
+      <div class="preview-progress">
+        {% if kind == "web" %}
+          {% icon "square-check-big" %} Kontrol listesi <span>3/5</span>
+        {% else %}
+          {% icon "circle-check" %} Tamamlandı <span>4/4</span>
+        {% endif %}
+      </div>
+      <div class="preview-meter{% if kind == 'web' %} partial{% endif %}"></div>
+    {% endif %}
+    <div class="preview-meta">
+      {% if kind == "art" %}
+        {% icon "calendar-days" %} 22 Ara {% icon "square-check-big" %} 3/5
+      {% elif kind == "web" %}
+        {% icon "calendar-days" %} 19 Ara {% icon "message-circle" %} 3
+      {% else %}
+        {% icon "message-circle" %} 5 {% icon "paperclip" %} 2
+      {% endif %}
+      <div class="preview-people">
+        {% if kind == "launch" %}{% avatar "Arda Yılmaz" %}{% endif %}
+        {% if kind != "web" %}{% avatar "Elif Kaya" %}{% endif %}
+        {% avatar "Can Akın" %}
+        {% if kind != "art" %}{% avatar "Mina Güneş" %}{% endif %}
+      </div>
+    </div>
+  </div>
+</div>

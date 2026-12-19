@@ -48,7 +48,7 @@ class BoardHistoryTests(TestCase):
         self.assertEqual(self.client.get(self.url).status_code, 404)
 
     def test_guest_events_are_session_scoped_and_escape_titles(self):
-        board = self.client.get(reverse("home")).context["board"]
+        board = self.client.post(reverse("demo_board"), follow=True).context["board"]
         column = board.columns.first()
         url = reverse("card_create", args=[board.pk, column.pk])
         self.client.post(url, {"title": "<b>Deneme</b>", "column": column.pk})
@@ -57,7 +57,7 @@ class BoardHistoryTests(TestCase):
         self.assertContains(response, "Misafir")
         self.assertContains(response, "&lt;b&gt;Deneme&lt;/b&gt;")
         other = self.client_class()
-        other.get(reverse("home"))
+        other.post(reverse("demo_board"))
         self.assertEqual(other.get(history).status_code, 404)
         self.assertEqual(self.client.get(self.url).status_code, 404)
 

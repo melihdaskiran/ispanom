@@ -6,7 +6,7 @@
 
 ## İlk kullanım
 
-Ana sayfadaki **Tasarım Stüdyosu** panosu her misafir oturumu için ayrı oluşturulur. Kayıt olursan misafir panoların yeni hesabına taşınır. Mevcut bir hesaba giriş yaparken panolarını korumak için **Misafir panolarımı hesabıma aktar** seçeneğini işaretle. Aktarılmayan panolar oturumla birlikte silinir.
+Ana sayfada **Örnek panoyu aç** düğmesine basarak misafir oturumuna ait **Tasarım Stüdyosu** panosunu açabilirsin. Kayıt olursan misafir panoların yeni hesabına taşınır. Mevcut bir hesaba giriş yaparken panolarını korumak için **Misafir panolarımı hesabıma aktar** seçeneğini işaretle. Aktarılmayan panolar oturumla birlikte silinir.
 
 - Kartı açarak kapak, etiket, son tarih, sorumlu adı ve kontrol listesi ekleyebilirsin. Kişisel panolar yalnızca sana görünür. İsim yazmak o kişiye erişim vermez.
 - Kartları sürükleyerek taşıyabilirsin. Dokunmatik ekranda sürüklemek için kartı kısa süre basılı tut. Klavyede kartın taşıma tutamacına odaklanıp yön tuşlarını kullan.

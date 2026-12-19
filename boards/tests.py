@@ -1,3 +1,4 @@
+from django.conf import settings
 from django.contrib.auth import get_user_model
 from django.test import TestCase
 from django.urls import reverse
@@ -66,7 +67,8 @@ class BoardTests(TestCase):
         )
 
     def test_foreign_boards_and_cards_are_scoped_to_the_owner(self):
-        response = self.client.get(reverse("home"))
+        response = self.client.get(reverse("board_index"))
+        self.assertContains(response, self.board.title)
         self.assertNotContains(response, "Gizli pano")
         self.assertEqual(
             self.client.get(reverse("board_detail", args=[self.other_board.pk])).status_code,
@@ -101,20 +103,38 @@ class BoardTests(TestCase):
         self.assertEqual(self.card_ids(self.target), [self.third.pk, self.first.pk])
 
 
+class HomeTests(TestCase):
+    def test_home_does_not_start_a_guest_workspace(self):
+        response = self.client.get(reverse("home"))
+        self.assertTemplateUsed(response, "home.html")
+        self.assertContains(response, f'action="{reverse("demo_board")}"')
+        self.assertFalse(Board.objects.exists())
+        self.assertNotIn(settings.SESSION_COOKIE_NAME, self.client.cookies)
+
+
 class GuestWorkspaceTests(TestCase):
     def setUp(self):
-        self.board = self.client.get(reverse("home")).context["board"]
+        self.board = self.client.post(reverse("demo_board"), follow=True).context["board"]
 
     def test_guests_cannot_access_or_change_each_others_boards(self):
         other = self.client_class()
-        other_board = other.get(reverse("home")).context["board"]
+        other_board = other.post(reverse("demo_board"), follow=True).context["board"]
         self.assertNotEqual(other_board, self.board)
         for name in ("board_detail", "board_favorite", "board_delete"):
             response = other.post(reverse(name, args=[self.board.pk]))
             self.assertEqual(response.status_code, 404)
         self.board.refresh_from_db()
         self.assertFalse(self.board.favorite)
-        self.assertEqual(self.client.get(reverse("home")).context["board"], self.board)
+        self.assertEqual(self.client.post(reverse("demo_board"), follow=True).context["board"], self.board)
+
+    def test_demo_board_is_recreated_after_deletion(self):
+        self.board.delete()
+
+        response = self.client.post(reverse("demo_board"), follow=True)
+
+        replacement = response.context["board"]
+        self.assertEqual(replacement.title, "Tasarım Stüdyosu")
+        self.assertEqual(self.client.session["sample_id"], replacement.pk)
 
     def test_signup_keeps_edits_and_detaches_boards_from_the_guest_session(self):
         card = self.board.columns.first().cards.first()
@@ -144,13 +164,14 @@ class GuestWorkspaceTests(TestCase):
 
     def test_login_transfers_only_the_current_session_when_requested(self):
         other = self.client_class()
-        other_board = other.get(reverse("home")).context["board"]
+        other_board = other.post(reverse("demo_board"), follow=True).context["board"]
         user = get_user_model().objects.create_user(username="deniz", password="example-pass")
-        self.client.post(reverse("login"), {
+        response = self.client.post(reverse("login"), {
             "username": user.username, "password": "example-pass", "import_boards": "on",
         })
+        self.assertRedirects(response, reverse("board_index"))
         self.assertEqual(list(user.boards.all()), [self.board])
-        self.assertEqual(other.get(reverse("home")).context["board"], other_board)
+        self.assertEqual(other.post(reverse("demo_board"), follow=True).context["board"], other_board)
 
     def test_guest_edits_are_removed_with_the_session(self):
         self.client.session.flush()

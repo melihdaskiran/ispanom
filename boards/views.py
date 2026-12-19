@@ -32,14 +32,7 @@ def next_position(items):
 
 
 def home(request):
-    if not request.user.is_authenticated:
-        if not request.session.get("guest_workspace"):
-            board = create_sample(request)
-            request.session["sample_id"] = board.pk
-        if sample_id := request.session.get("sample_id"):
-            if user_boards(request).filter(pk=sample_id).exists():
-                return board_detail(request, sample_id)
-    return board_index(request)
+    return render(request, "home.html")
 
 
 def board_index(request):
@@ -373,5 +366,13 @@ def move_column(request, board_id, pk):
 
 @require_POST
 def demo_board(request):
+    guest = not request.user.is_authenticated
+    if guest:
+        sample_id = request.session.get("sample_id")
+        if sample_id and user_boards(request).filter(pk=sample_id).exists():
+            return redirect("board_detail", board_id=sample_id)
+
     board = create_sample(request)
+    if guest:
+        request.session["sample_id"] = board.pk
     return redirect("board_detail", board_id=board.pk)

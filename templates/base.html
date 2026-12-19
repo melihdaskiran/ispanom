@@ -24,6 +24,7 @@
   {% include 'partials/icons.html' %}
   <div class="scenery" aria-hidden="true"></div>
   <a class="skip" href="#main">İçeriğe geç</a>
+  {% block site_header %}
   <header class="site-header">
     <div class="navbar">
       <a class="brand" href="{% url 'home' %}"><img src="{% static 'ispanom/mark.svg' %}" alt="" width="33" height="33">İşPanom</a>
@@ -74,6 +75,7 @@
       </div>
     </div>
   </header>
+  {% endblock %}
   <main id="main" class="{% block main_class %}center-stage{% endblock %}">
     {% block content %}{% endblock %}
   </main>

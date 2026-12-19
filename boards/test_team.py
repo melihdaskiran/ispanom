@@ -42,7 +42,9 @@ class TeamTests(TestCase):
 
     def test_member_cannot_access_private_boards_or_share_into_foreign_space(self):
         self.client.force_login(self.editor)
-        self.assertNotContains(self.client.get(reverse("home")), "Kişisel")
+        response = self.client.get(reverse("board_index"))
+        self.assertContains(response, self.board.title)
+        self.assertNotContains(response, "Kişisel")
         self.assertEqual(self.client.get(reverse("board_detail", args=[self.private.pk])).status_code, 404)
         self.assertEqual(self.client.post(reverse("share", args=[self.space.pk]),
                                           {"board": self.private.pk}).status_code, 404)

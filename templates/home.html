@@ -1,0 +1,190 @@
+{% extends "base.html" %}
+{% load static studio %}
+{% block title %}İşPanom | Tüm işlerin, tek bir panoda.{% endblock %}
+{% block main_class %}home-page{% endblock %}
+{% block scripts %}
+  <meta name="description" content="Görevlerini Kanban panosunda düzenle, ekibinle birlikte çalış ve projelerinin ilerleyişini tek bakışta gör.">
+  <link rel="preload" href="{% static 'ispanom/art/riviera.webp' %}" as="image">
+  <link rel="stylesheet" href="{% static 'ispanom/home.css' %}">
+  <script defer src="{% static 'ispanom/vendor/gsap-3.15.1.min.js' %}"></script>
+  <script defer src="{% static 'ispanom/vendor/ScrollTrigger-3.15.1.min.js' %}"></script>
+  <script defer src="{% static 'ispanom/vendor/sortable-1.15.6.min.js' %}"></script>
+  <script defer src="{% static 'ispanom/home.js' %}"></script>
+{% endblock %}
+
+{% block site_header %}
+<header class="home-header" id="bas">
+  <div class="home-nav">
+    <a class="brand" href="{% url 'home' %}" aria-current="page">
+      <img src="{% static 'ispanom/mark.svg' %}" alt="" width="34" height="34">İşPanom
+    </a>
+    <nav class="home-links" aria-label="Ana menü">
+      <a href="#ozellikler">Özellikler</a>
+      <a href="#nasil-calisir">Nasıl çalışır?</a>
+      <a href="#sss">Sık sorulanlar</a>
+    </nav>
+    <div class="home-account">
+      {% if user.is_authenticated %}
+        {% unread user as count %}
+        <a class="icon-btn bell" data-events="{% url 'events' %}" href="{% url 'inbox' %}" aria-label="Bildirimler">
+          {% icon 'bell' %}<span id="badge" {% if not count %}hidden{% endif %}>{{ count }}</span>
+        </a>
+        <a class="nav-action" href="{% url 'board_index' %}">Panolarım {% icon 'arrow-up-right' %}</a>
+      {% else %}
+        <a class="home-login" href="{% url 'login' %}">Giriş yap</a>
+        <a class="nav-action" href="{% url 'signup' %}">Kayıt ol {% icon 'arrow-up-right' %}</a>
+      {% endif %}
+      <details class="home-menu dropdown end">
+        <summary class="icon-btn" aria-label="Menü">{% icon 'list' %}</summary>
+        <nav class="menu" aria-label="Bölümler">
+          <a href="#ozellikler">Özellikler</a>
+          <a href="#nasil-calisir">Nasıl çalışır?</a>
+          <a href="#sss">Sık sorulanlar</a>
+          {% if request.session.guest_workspace %}<a href="{% url 'board_index' %}">Panolarım</a>{% endif %}
+        </nav>
+      </details>
+    </div>
+  </div>
+</header>
+{% endblock %}
+
+{% block content %}
+<section class="coast" aria-labelledby="home-title">
+  <div class="coast-landscape" aria-hidden="true">
+    <div class="coast-sky"></div>
+    <img class="coast-bay" src="{% static 'ispanom/art/riviera.webp' %}" width="1672" height="941" alt="" fetchpriority="high">
+  </div>
+  <div class="coast-layout">
+    <div class="coast-intro">
+      <h1 id="home-title">Tüm işlerin,<br>tek bir <span>panoda.</span></h1>
+      <p>Görevlerini düzenle, ekibinle birlikte çalış<br> ve projelerinin ilerleyişini tek bakışta gör.</p>
+      <div class="home-actions">
+        {% if user.is_authenticated %}
+          <a class="home-action" href="{% url 'board_index' %}">Panolarıma git {% icon 'arrow-right' %}</a>
+          <a class="home-action light" href="{% url 'board_create' %}">{% icon 'plus' %} Yeni pano</a>
+        {% else %}
+          <a class="home-action" href="{% url 'signup' %}">Ücretsiz başla {% icon 'arrow-right' %}</a>
+          {% if request.session.guest_workspace and not request.session.sample_id %}
+            <a class="home-action light" href="{% url 'board_index' %}">{% icon 'layout-grid' %} Panolarım</a>
+          {% else %}
+            <form method="post" action="{% url 'demo_board' %}">
+              {% csrf_token %}
+              <button type="submit" class="home-action light">
+                <span class="home-play">{% icon 'play' %}</span>
+                {% if request.session.sample_id %}Panoma dön{% else %}Örnek panoyu aç{% endif %}
+              </button>
+            </form>
+          {% endif %}
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="task-origin task-left" data-flight="art" aria-hidden="true">
+      <div class="task-flight">
+        <div class="task-float">
+          <span class="task-sparks"></span>
+          {% include 'partials/home_task.html' with kind='art' title='3D illüstrasyon serisi' %}
+          <span class="task-pointer">Elif</span>
+        </div>
+      </div>
+    </div>
+    <div class="task-origin task-right" data-flight="launch" aria-hidden="true">
+      <div class="task-flight">
+        <div class="task-float">
+          {% include 'partials/home_task.html' with kind='launch' title='Lansman hazırlıkları' %}
+          <span class="task-pointer">Arda</span>
+        </div>
+      </div>
+    </div>
+  </div>
+  <a class="coast-down" href="#ozellikler" aria-label="Özellikleri keşfet">{% icon 'arrow-right' %}</a>
+</section>
+
+<section class="home-section home-demo" id="ozellikler" aria-labelledby="demo-title">
+  <h2 id="demo-title">Fikirden <span>teslimata.</span></h2>
+  <p class="demo-hint">İşler ilerledikçe kartları bir sonraki sütuna taşı.</p>
+  <div class="demo-board">
+    <section class="demo-lane">
+      <h3>{% icon "circle-dashed" %} Yapılacak</h3>
+      <div class="demo-cards">
+        {% include 'partials/home_task.html' with kind='art' title='3D illüstrasyon serisi' demo=True %}
+      </div>
+    </section>
+    <section class="demo-lane">
+      <h3>{% icon "circle" %} Devam ediyor</h3>
+      <div class="demo-cards">
+        {% include 'partials/home_task.html' with kind='web' title='Web sitesi arayüzü' demo=True %}
+      </div>
+    </section>
+    <section class="demo-lane">
+      <h3>{% icon "circle-check" %} Tamamlandı</h3>
+      <div class="demo-cards">
+        {% include 'partials/home_task.html' with kind='launch' title='Lansman hazırlıkları' demo=True %}
+      </div>
+    </section>
+  </div>
+  <p class="sr" role="status" id="demo-status"></p>
+</section>
+
+<section class="home-section home-tour" id="nasil-calisir" aria-labelledby="tour-title">
+  <h2 id="tour-title">Nasıl <span>çalışır?</span></h2>
+  <div class="home-exhibit" id="urun-turu">
+    <nav class="tour-controls" aria-label="Ürün turu görünümleri" hidden>
+      <button type="button" aria-controls="tour-kanban" aria-pressed="true">{% icon 'columns-3' %} Kanban</button>
+      <button type="button" aria-controls="tour-calendar" aria-pressed="false">{% icon 'calendar-days' %} Takvim</button>
+      <button type="button" aria-controls="tour-focus" aria-pressed="false">{% icon 'timer' %} Pomodoro</button>
+      <button type="button" aria-controls="tour-team" aria-pressed="false">{% icon 'users' %} Ekip</button>
+    </nav>
+    <div aria-live="polite">
+      <article class="tour-panel" id="tour-kanban">
+        <p>Kartlara öncelik, sorumlu ve son tarih ekle. İşler ilerledikçe kartları sütunlar arasında taşı.</p>
+        <img src="{% static 'ispanom/art/board-preview.webp' %}" alt="Tasarım Stüdyosu panosunda dört sütuna ayrılmış görev kartları" width="1440" height="900" loading="lazy">
+      </article>
+      <article class="tour-panel" id="tour-calendar">
+        <p>Takvimde teslim tarihlerini gör. Gantt görünümünde aynı döneme denk gelen işleri planla.</p>
+        <img src="{% static 'ispanom/art/calendar-preview.webp' %}" alt="Aylık takvimde teslim tarihlerine göre sıralanmış görevler" loading="lazy">
+      </article>
+      <article class="tour-panel" id="tour-focus">
+        <p>Bir karttan 25 dakikalık Pomodoro başlat. Çalışma süreni ve tamamladığın turları aynı kartta gör.</p>
+        <img src="{% static 'ispanom/art/pomodoro-preview.webp' %}" alt="Pomodoro sayacı ve kartın çalışma geçmişi" width="1440" height="940" loading="lazy">
+      </article>
+      <article class="tour-panel" id="tour-team">
+        <p>Çalışma alanına ekip arkadaşlarını davet et. Kartları paylaş, görev ata ve yorumlarda konuş.</p>
+        <img src="{% static 'ispanom/art/team-preview.png' %}" alt="Çalışma alanı, ekip panoları ve üye rolleri" width="1366" height="850" loading="lazy">
+      </article>
+    </div>
+  </div>
+</section>
+
+<section class="home-section home-faq" id="sss" aria-labelledby="faq-title">
+  <h2 id="faq-title">Sık sorulan <span>sorular.</span></h2>
+  <div>
+    <details>
+      <summary>Hesap açmadan deneyebilir miyim? {% icon 'plus' %}</summary>
+      <p>Evet. Örnek panoda kart ekleyip düzenleyebilirsin. Misafir panoların bu tarayıcıdaki oturumuna bağlıdır.</p>
+    </details>
+    <details>
+      <summary>Misafir panolarımı nasıl saklarım? {% icon 'plus' %}</summary>
+      <p>Aynı oturumda kayıt olursan panoların yeni hesabına taşınır. Mevcut hesabına giriş yaparken “Misafir panolarımı hesabıma aktar” seçeneğini işaretle.</p>
+    </details>
+    <details>
+      <summary>Ekibimi nasıl davet ederim? {% icon 'plus' %}</summary>
+      <p>Panolarım menüsünden Çalışma alanları’na git ve bir alan oluştur. Üye davet et düğmesiyle ekip arkadaşının kullanıcı adını girip rolünü seç.</p>
+    </details>
+    <details>
+      <summary>Sekmeyi kapatırsam Pomodoro durur mu? {% icon 'plus' %}</summary>
+      <p>Süreyi sunucu takip eder. Sekmeyi kapattığında geri sayım devam eder, geri döndüğünde kalan süreyi görürsün.</p>
+    </details>
+  </div>
+</section>
+
+<footer class="home-footer">
+  <a class="brand" href="#bas"><img src="{% static 'ispanom/mark.svg' %}" alt="" width="30" height="30">İşPanom</a>
+  <a href="{% url 'board_index' %}">Panolarım</a>
+  <button type="button" id="open-help">{% icon 'circle-help' %} Yardım ve kısayollar</button>
+  <button type="button" class="icon-btn" id="theme-toggle" aria-pressed="false" aria-label="Karanlık mod" hidden>
+    {% icon 'moon' %}{% icon 'sun' %}
+  </button>
+  <a href="#bas">Başa dön {% icon 'arrow-up-right' %}</a>
+</footer>
+{% endblock %}

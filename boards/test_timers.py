@@ -153,7 +153,7 @@ class TimerTests(TestCase):
     def test_guest_import_finishes_guest_work_but_keeps_account_timer(self):
         active = self.start()
         guest = Client()
-        board = guest.get(reverse("home")).context["board"]
+        board = guest.post(reverse("demo_board"), follow=True).context["board"]
         task = board.columns.first().cards.first()
         session = self.start(card=task, client=guest)
         self.assertEqual(self.client.get(self.url, {"card": task.pk}).status_code, 404)
@@ -172,11 +172,11 @@ class TimerTests(TestCase):
 
     def test_guests_cannot_control_each_others_sessions(self):
         guest = Client()
-        board = guest.get(reverse("home")).context["board"]
+        board = guest.post(reverse("demo_board"), follow=True).context["board"]
         task = board.columns.first().cards.first()
         session = self.start(card=task, client=guest)
         other = Client()
-        other.get(reverse("home"))
+        other.post(reverse("demo_board"))
         self.assertIsNone(other.get(self.url).json()["active"])
         response = other.post(self.url, {"action": "finish", "card": task.pk, "session": session})
         self.assertEqual(response.status_code, 404)
