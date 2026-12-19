@@ -1,0 +1,51 @@
+# İşPanom devam promptu
+
+İşPanom'u kaldığı yerden devral ve benimle Türkçe çalış. Birden fazla yapay zekâ bu depoya katkı veriyor. [Çalışma kurallarını](AGENTS.md) ve [README'yi](README.md) oku. Önce [main dalındaki son değişiklikleri](https://github.com/melihdaskiran/ispanom/commits/main/) kontrol et. Aşağıdaki özeti kodla karşılaştır. Sana bir görev verdiysem onu uygula. Vermediysem mevcut durumu kısaca özetle ve sıradaki önceliğimi sor.
+
+## Güncel durum
+
+<!-- devir-kontrol -->
+
+- **Son çalışma** — Oturumlar arasında bilgi kaybını önlemek için bu dosya, `AGENTS.md` ve README bağlantıları eklendi. [GitHub Actions kontrolü](.github/workflows/devir.yml), `main` dalına özet güncellenmeden değişiklik gelirse ilgili geçmişi burada işaretler. Uygulama davranışı değişmedi.
+- **Son ürün değişikliği** — [Faz 2](https://github.com/melihdaskiran/ispanom/commit/4c8d1ee851b9dec87c64a1531d378c761fab857c) üzerine [Ege temalı ana sayfa](https://github.com/melihdaskiran/ispanom/commit/ef27e4cf15a0618650758f6246c87f5df85f6cad) tamamlandı. Kullanıcı bu tasarımı seçti.
+- **Doğrulama** — Bu devir sırasında 47 Django testi tekrar geçti. Masaüstü ve mobil görünümler, kart taşıma, ürün turu ve örnek panoya dönüş ana sayfa tesliminde tarayıcıda kontrol edildi. Bu devir güncellemesinde bağlantılar ve otomatik uyarı mantığı yerel olarak kontrol edildi.
+- **Sıradaki iş** — Bekleyen bir ürün talebi yok. Kullanıcının yeni görevini al. Herhangi bir otomatik uyarı varsa önce işaret edilen değişiklikleri incele.
+
+## Önce depoyu eşitle
+
+Mevcut kopyayı koru. Yerel kopya yoksa `git clone --branch main https://github.com/melihdaskiran/ispanom.git` ile al. Depo kökünde çalış.
+
+```sh
+git status --short --branch
+git fetch origin
+git log -5 --oneline origin/main
+git log --oneline --left-right HEAD...origin/main
+git log -1 --oneline origin/main -- DEVAM.md
+```
+
+Yalnızca temiz ve geride kalmış bir `main` dalındaysan `git pull --ff-only origin main` çalıştır. Değişen talimatları tekrar oku. Yerel çalışma veya ayrışmış geçmiş varsa farkları incele. Başka bir aracın çalışmasını ezme. GitHub'a erişemiyorsan hangi kopyayla çalıştığını açıkça bildir.
+
+## Uygulama haritası
+
+İşPanom, Django 5.2 ve SQLite kullanan Türkçe bir Kanban uygulaması. Ön yüz Django şablonları, CSS ve JavaScript ile çalışıyor.
+
+- **Ana sayfa** — [Şablon](templates/home.html), [görev kartları](templates/partials/home_task.html), [stiller](static/ispanom/home.css) ve [etkileşimler](static/ispanom/home.js). `/` adresinde Ege manzarası, GSAP animasyonları, klavyeyle de kullanılabilen Kanban demosu, ürün turu ve sık sorulan sorular var. Küçük demo gerçek pano verilerini değiştirmez.
+- **Panolar ve hesaplar** — [Rotalar](boards/urls.py), [pano akışları](boards/views.py) ve [hesap akışları](ispanom/views.py). Panolar `/panolar/` adresinde. Ana sayfayı açmak pano oluşturmaz. “Örnek panoyu aç” düğmesi CSRF korumalı `POST /panolar/ornek/` isteği gönderir. Misafir aynı oturumda “Panoma dön” ile örnek panosuna dönebilir. Kayıt ve girişte misafir panolarının aktarımını koru.
+- **Diğer özellikler** — Takvim, Gantt, öncelikler ve karanlık mod mevcut. [Zaman takibi ve Pomodoro](boards/timers.py), [tekrarlayan görevler](boards/recurrence.py), [ekip](boards/team.py), [geçmiş](boards/history.py) ve [canlı güncellemeler](boards/live.py) ayrı modüllerde.
+
+## Windows'ta çalıştırma ve kontrol
+
+Python 3.10 veya üzeri gerekir. Önceki kurulumda Python 3.12 kullanıldı. Mevcut `.venv` ortamını kullan. Yeni bir kopyada `python -m venv .venv` ve ardından `.\.venv\Scripts\python.exe -m pip install -r requirements.txt` çalıştır. SQLite dosyasını ve ekleri koru. Şema değişikliklerinden önce yedek al.
+
+```powershell
+$env:DJANGO_DEBUG = '1'
+.\.venv\Scripts\python.exe manage.py check
+.\.venv\Scripts\python.exe manage.py migrate --check
+.\.venv\Scripts\python.exe manage.py test
+```
+
+Bekleyen geçiş varsa önce incele, ardından `.\.venv\Scripts\python.exe manage.py migrate` çalıştır. [Yerel uygulama](http://127.0.0.1:8000/) açıksa mevcut sunucuyu kullan. Kapalıysa aynı ortamda `.\.venv\Scripts\python.exe manage.py runserver 127.0.0.1:8000` çalıştır. Portu başka bir uygulama kullanıyorsa boş bir yerel port seç. Arayüz değişikliklerini masaüstü ve mobil boyutlarda doğrula.
+
+## İşi devret
+
+Her değişiklikte **Güncel durum** bölümünü aynı commit içinde yenile. Değişikliğin nedenini ve dosyalarını, yaptığın doğrulamayı, doğrulayamadıklarını ve sıradaki işi yaz. Önceki açık konuları koru. Kullanıcıya uzak dalda doğruladığın commit'i bildir. Yeni oturum için bu dosyanın [main üzerindeki bağlantısını](https://github.com/melihdaskiran/ispanom/blob/main/DEVAM.md) paylaş.

@@ -1,0 +1,66 @@
+name: Devir notunu kontrol et
+
+on:
+  push:
+    branches: [main]
+    paths-ignore: ['DEVAM.md']
+
+permissions:
+  contents: write
+
+jobs:
+  devir:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Eksik devir notunu son değişikliklere bağla
+        env:
+          GH_TOKEN: ${{ github.token }}
+        shell: python
+        run: |
+          import base64
+          import json
+          import os
+          import re
+          import subprocess
+
+          repo = os.environ["GITHUB_REPOSITORY"]
+          head = os.environ["GITHUB_SHA"]
+
+          def read(path):
+              data = subprocess.check_output(["gh", "api", f"repos/{repo}/{path}"])
+              return json.loads(data)
+
+          last = read(f"commits?sha={head}&path=DEVAM.md&per_page=1")[0]["sha"]
+          if last == head:
+              print("Devir notu güncel.")
+              raise SystemExit(0)
+
+          data = read(f"contents/DEVAM.md?ref={head}")
+          text = base64.b64decode(data["content"]).decode("utf-8")
+          marker = "<!-- devir-kontrol -->"
+          if text.count(marker) != 1:
+              raise SystemExit("DEVAM.md içinde tek bir devir-kontrol işareti gerekli.")
+          link = f"https://github.com/{repo}/commits/{head}/"
+          note = f"{marker} **Özetin ardından değişiklik var.** [Son değişiklikleri incele]({link}) ve aşağıdaki özeti doğrula."
+          updated = re.sub(r"^<!-- devir-kontrol -->.*$", lambda _: note, text, flags=re.M)
+          if updated == text:
+              raise SystemExit("Devir uyarısı yerleştirilemedi.")
+
+          # Dal ilerlediyse yeni içeriği ezmek yerine işlemi durdur.
+          payload = {
+              "query": """mutation($input: CreateCommitOnBranchInput!) {
+                createCommitOnBranch(input: $input) { commit { oid } }
+              }""",
+              "variables": {"input": {
+                  "branch": {"repositoryNameWithOwner": repo, "branchName": "main"},
+                  "expectedHeadOid": head,
+                  "message": {"headline": "Özete henüz yansımayan değişiklikleri DEVAM.md içinde işaretle"},
+                  "fileChanges": {"additions": [{
+                      "path": "DEVAM.md",
+                      "contents": base64.b64encode(updated.encode()).decode("ascii")
+                  }]}
+              }}
+          }
+          subprocess.run(["gh", "api", "graphql", "--input", "-"],
+                         input=json.dumps(payload).encode(), check=True)

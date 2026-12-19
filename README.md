@@ -2,6 +2,8 @@
 
 İşPanom, Python ve Django ile geliştirilen Türkçe bir Kanban uygulaması. Görevlerini pano veya liste görünümünde takip edebilir, kartları sorumluya, etikete, önceliğe ve son tarihe göre filtreleyebilirsin.
 
+**Projeyi devralacak yapay zekâlar** önce [devam promptunu ve güncel durumu](DEVAM.md), ardından [çalışma kurallarını](AGENTS.md) okuyun. Her değişiklikle birlikte `DEVAM.md` dosyasını güncelleyin.
+
 ![Tasarım Stüdyosu örnek panosunda dört sütun ve görsel kapaklı görev kartları](pano.webp)
 
 ## İlk kullanım
