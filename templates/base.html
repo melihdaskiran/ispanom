@@ -59,8 +59,9 @@
           {% unread user as count %}
           <a class="icon-btn bell" data-events="{% url 'events' %}" href="{% url 'inbox' %}" aria-label="Bildirimler" title="Bildirimler">{% icon 'bell' %}<span id="badge" {% if not count %}hidden{% endif %}>{{ count }}</span></a>
           <details class="dropdown end">
-            <summary>{% avatar user.get_username %}<span class="username">{{ user.get_username }}</span> {% icon 'chevron-down' %}</summary>
+            <summary>{% account_avatar user %}<span class="username">{{ user.get_username }}</span> {% icon 'chevron-down' %}</summary>
             <div class="menu">
+              <a href="{% url 'profile' %}">{% icon 'square-pen' %} Profil ayarları</a>
               <a href="{% url 'board_index' %}">{% icon 'layout-grid' %} Panolarım</a>
               <form method="post" action="{% url 'logout' %}">
                 {% csrf_token %}

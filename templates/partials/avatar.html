@@ -1,4 +1,6 @@
 {% load static %}
 <span class="avatar" title="{{ name }}" role="img" aria-label="{{ name }}">
-  {% if photo != None %}<img src="{% static 'ispanom/art/' %}person-{{ photo }}.webp" alt="">{% else %}{{ initials }}{% endif %}
+  {% if photo_user_id %}<img src="{% url 'account_photo' photo_user_id %}" alt="">
+  {% elif photo != None %}<img src="{% static 'ispanom/art/' %}person-{{ photo }}.webp" alt="">
+  {% else %}{{ initials }}{% endif %}
 </span>

@@ -23,6 +23,14 @@ def participants(board):
     return users.filter(Q(pk=board.space.owner_id) | Q(pk__in=members.values("user_id")))
 
 
+def can_view_account_photo(viewer, account):
+    if not viewer or not viewer.is_authenticated:
+        return False
+    return viewer.pk == account.pk or (
+        account.is_active and spaces_for(viewer).filter(pk__in=spaces_for(account)).exists()
+    )
+
+
 def board_role(board, user):
     if not board.space_id:
         return Role.ADMIN

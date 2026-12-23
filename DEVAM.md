@@ -6,13 +6,15 @@
 
 <!-- devir-kontrol -->
 
+- **Profil ayarları** — Hesap menüsünden kullanıcı adı, e-posta, profil fotoğrafı ve parola yönetilebiliyor. [Profil kodu](ispanom/profile.py) yalnız hesap sahibinin bilgilerini değiştirmesine izin veriyor. Django parola değiştirme akışı açık oturumu koruyor. Pillow fotoğrafları 192 × 192 PNG olarak yeniden kodluyor. Fotoğraf erişimi hesap sahibine ve ortak çalışma alanındaki kabul edilmiş üyelere açık.
+- **Doğrulama** — [Profil testleri](boards/test_profile.py) dahil 72 Django testi çalıştırıldı. Yerel test alanı Tasarım Stüdyosu’nda beş demo hesabın kaydı, girişi ve bekleyen daveti doğrulandı. Demo veritabanı ve hesap bilgileri yerelde tutuluyor.
 - **Ekip sohbeti** — Çalışma alanı ve paylaşılan pano menüsünden ortak sohbet açılabiliyor. [Sohbet görünümü](boards/chat.py) yalnız alan sahibi ve kabul edilmiş üyelere açık. Alan sahibi, yöneticiler ve editörler yazabiliyor. Görüntüleyici rolünde sohbet okunabiliyor.
 - **Mesaj geçmişi** — [0007 numaralı geçiş](boards/migrations/0007_workspace_chat.py) mesaj tablosunu ekliyor. Mesajlar 30’ar kayıtla sayfalanıyor. [SSE](boards/live.py) son mesaj kimliğini ve yazma iznini bildiriyor. [Tarayıcı kodu](static/ispanom/chat.js) yeni mesajları gösterirken taslağı koruyor.
 - **Doğrulama** — [Yeni sohbet testleri](boards/test_chat.py) dahil 65 Django testi geçti. Üyelik, canlı rol değişimi, CSRF, HTML kaçışı, geçmiş ve canlı güncelleme bildirimi test edildi. Django yeni geçiş gerektiren başka model değişikliği bulmadı.
 - **Son çalışma** — Ekip yönetimi daha kolay bulunsun diye kişisel panolara **Ekip kur**, ortak panolara üye sayılı **Ekip** düğmesi eklendi. [Ekip paneli](templates/team/board_team.html), [formlar](boards/forms.py) ve [ekip işlemleri](boards/team.py) üzerinden alan kurma, paylaşma, davet, rol değiştirme, çıkarma ve ayrılma yapılabiliyor. Yetkiler çalışma alanı düzeyinde. Taşıma geri alınamaz.
 - **Düzeltmeler** — [Pano seçenekleri ve filtreler](static/ispanom/site.css) açıklamalı panolarda da sütunların üzerinde açılıyor. [Canlı güncelleme](static/ispanom/live.js) açık davet taslağını koruyor. Kabul edilen davet eski iptal formuyla silinmiyor.
 - **Doğrulama** — [Yeni ekip testleri](boards/test_board_team.py) dahil 58 Django testi geçti. Geçici verilerle iki ayrı tarayıcı oturumunda davet, kabul, canlı üye sayısı, rol, çıkarma, ayrılma ve iptal kontrol edildi. Masaüstü, tablet ve mobilde menüler denendi. Şema değişmedi.
-- **Sıradaki iş** — Mevcut kurulumlarda `manage.py migrate` ile sohbet tablosunu ekle. Farklı cihazlardan ekip sohbeti için kullanıcıların aynı İşPanom kurulumuna bağlanması gerekir. [Ege temalı ana sayfa](https://github.com/melihdaskiran/ispanom/commit/ef27e4cf15a0618650758f6246c87f5df85f6cad) kullanıcının seçtiği tasarım.
+- **Sıradaki iş** — Mevcut kurulumda `pip install -r requirements.txt` ile Pillow’u kur ve `manage.py migrate` ile sohbet ve profil için bekleyen geçişleri uygula. Farklı cihazlardan ortak kullanım için kullanıcıların aynı İşPanom kurulumuna bağlanması gerekir.
 
 ## Önce depoyu eşitle
 

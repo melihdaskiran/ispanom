@@ -18,6 +18,12 @@ Ana sayfada **Örnek panoyu aç** düğmesine basarak misafir oturumuna ait **Ta
 
 [Karanlık modda örnek pano](docs/karanlik.webp)
 
+## Profil ayarları
+
+Sağ üstteki hesap menüsünden **Profil ayarları** sayfasını aç. Kullanıcı adını ve e-postanı güncelleyebilir, mevcut parolanı doğrulayarak yeni parola belirleyebilirsin. Girişte kullanıcı adını kullan.
+
+Profil fotoğrafı için en fazla 5 MB boyutunda JPEG, PNG veya WebP seç. Fotoğraf sunucuda 192 × 192 boyutunda kare PNG olarak saklanır. Kendi fotoğrafını ve ortak çalışma alanındaki kabul edilmiş üyelerin fotoğraflarını görebilirsin.
+
 ## Görev planlama
 
 - **Özet** açık, tamamlanmış ve gecikmiş görevleri, sütun dağılımını ve yaklaşan teslimleri gösterir. Tamamlanma oranı, “Tamamlandı” adlı sütunlardaki kartların görünen kartlara oranıdır. Bu sütunun adını değiştirirsen kartlar açık sayılır.

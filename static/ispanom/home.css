@@ -439,6 +439,7 @@
   .home-nav { min-height: 67px; }
   .home-nav .brand { font-size: 22px; gap: 5px; }
   .home-account { gap: 11px; }
+  .home-account .home-profile { display: none; }
   .nav-action { gap: 7px; padding: 11px 13px; }
   .coast { height: clamp(680px, 100svh, 970px); }
   .coast-sky { background-size: 220% 165%; }

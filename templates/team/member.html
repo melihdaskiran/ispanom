@@ -1,6 +1,6 @@
 {% load studio %}
 <div class="team-row">
-  {% avatar member.user.username %}
+  {% account_avatar member.user %}
   <span class="grow">
     <strong>{{ member.user.username }}{% if member.user == user %} (sen){% endif %}</strong>
     <small>{{ member.get_role_display }}</small>

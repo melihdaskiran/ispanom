@@ -47,7 +47,8 @@ def admin_space(user, pk):
 
 def team_context(space, user):
     admin = space.role_for(user) == Role.ADMIN
-    members = space.members.select_related("user").order_by("user__username")
+    members = space.members.select_related("user__account_photo").defer("user__account_photo__content")
+    members = members.order_by("user__username")
     roles = Role.choices if user == space.owner else Role.choices[1:]
     form = InviteForm()
     form.fields["role"].choices = roles
@@ -268,7 +269,7 @@ def notify_team(card, board, actor, message, *, assignment=False):
 
 
 def thread(card):
-    return card.activity.select_related("author").defer("attachment")
+    return card.activity.select_related("author__account_photo").defer("attachment", "author__account_photo__content")
 
 
 @login_required

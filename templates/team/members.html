@@ -5,7 +5,7 @@
 {% endif %}
 <h2>Üyeler <span class="count">{{ members|length|add:1 }}</span></h2>
 <div class="team-row">
-  {% avatar space.owner.username %}
+  {% account_avatar space.owner %}
   <strong class="grow">{{ space.owner.username }}{% if user == space.owner %} (sen){% endif %}</strong>
   <span class="pill">Alan sahibi</span>
 </div>

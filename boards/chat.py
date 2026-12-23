@@ -56,7 +56,8 @@ def room(request, pk):
     history = ChatMessage.objects.filter(space=space, space__in=spaces_for(request.user))
     if before:
         history = history.filter(pk__lt=int(before))
-    latest = list(history.select_related("author").order_by("-pk")[:PAGE_SIZE + 1])
+    latest = list(history.select_related("author__account_photo").defer("author__account_photo__content")
+                  .order_by("-pk")[:PAGE_SIZE + 1])
     messages = latest[:PAGE_SIZE]
     context = {
         "space": space,

@@ -29,6 +29,7 @@
         <a class="icon-btn bell" data-events="{% url 'events' %}" href="{% url 'inbox' %}" aria-label="Bildirimler">
           {% icon 'bell' %}<span id="badge" {% if not count %}hidden{% endif %}>{{ count }}</span>
         </a>
+        <a class="icon-btn home-profile" href="{% url 'profile' %}" aria-label="Profil ayarları" title="Profil ayarları">{% account_avatar user %}</a>
         <a class="nav-action" href="{% url 'board_index' %}">Panolarım {% icon 'arrow-up-right' %}</a>
       {% else %}
         <a class="home-login" href="{% url 'login' %}">Giriş yap</a>
@@ -40,6 +41,7 @@
           <a href="#ozellikler">Özellikler</a>
           <a href="#nasil-calisir">Nasıl çalışır?</a>
           <a href="#sss">Sık sorulanlar</a>
+          {% if user.is_authenticated %}<a href="{% url 'profile' %}">Profil ayarları</a>{% endif %}
           {% if request.session.guest_workspace %}<a href="{% url 'board_index' %}">Panolarım</a>{% endif %}
         </nav>
       </details>

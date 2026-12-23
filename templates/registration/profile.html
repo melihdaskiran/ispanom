@@ -1,0 +1,62 @@
+{% extends "base.html" %}
+{% load static studio %}
+{% block title %}Profil ayarları | İşPanom{% endblock %}
+{% block main_class %}workspace profile-page{% endblock %}
+{% block scripts %}<link rel="stylesheet" href="{% static 'ispanom/profile.css' %}">{% endblock %}
+{% block notice %}{% endblock %}
+{% block content %}
+  <header class="toolbar">
+    <div>
+      <a class="crumb" href="{% url 'board_index' %}">{% icon 'arrow-left' %} Panolarım</a>
+      <h1>Profil ayarları</h1>
+    </div>
+  </header>
+  {% for message in messages %}<p class="profile-status" role="status">{{ message }}</p>{% endfor %}
+  <div class="profile-grid">
+    <section class="panel profile-photo" aria-labelledby="photo-title">
+      <h2 id="photo-title">Profil fotoğrafı</h2>
+      <div class="profile-preview">
+        {% account_avatar user %}
+        <div><strong>{{ user.get_username }}</strong><small>Profilin ve ekip ekranlarında görünür</small></div>
+      </div>
+      <form method="post" enctype="multipart/form-data">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="photo">
+        <div class="field">
+          <label for="{{ photo.photo.id_for_label }}">{{ photo.photo.label }}</label>
+          {{ photo.photo }}
+          {{ photo.photo.errors }}
+          <small>JPEG, PNG veya WebP. En fazla 5 MB. Fotoğraf kare olarak kırpılır.</small>
+        </div>
+        <button class="btn primary" type="submit">{% icon 'image' %} Fotoğrafı kaydet</button>
+      </form>
+      {% if user.account_photo %}
+        <form method="post">
+          {% csrf_token %}
+          <button class="danger-link" name="action" value="remove-photo" type="submit">{% icon 'trash-2' %} Fotoğrafı kaldır</button>
+        </form>
+      {% endif %}
+    </section>
+    <section class="panel profile-details" aria-labelledby="details-title">
+      <h2 id="details-title">Hesap bilgileri</h2>
+      <form method="post">
+        {% csrf_token %}
+        <input type="hidden" name="action" value="details">
+        {{ details.non_field_errors }}
+        {% for field in details %}
+          <div class="field">
+            <label for="{{ field.id_for_label }}">{{ field.label }}</label>
+            {{ field }}
+            {{ field.errors }}
+          </div>
+        {% endfor %}
+        <button class="btn primary" type="submit">Bilgileri kaydet</button>
+      </form>
+      <div class="profile-security">
+        <h2>Parola</h2>
+        <p>Parolanı değiştirmek için mevcut parolanı girmen gerekir.</p>
+        <a class="btn secondary" href="{% url 'password_change' %}">Parolayı değiştir {% icon 'arrow-right' %}</a>
+      </div>
+    </section>
+  </div>
+{% endblock %}

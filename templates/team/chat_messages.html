@@ -9,7 +9,7 @@
   <ol class="chat-messages" aria-label="Mesajlar">
     {% for message in messages_in_chat %}
       <li class="chat-message{% if message.author_id == user.pk %} own{% endif %}" data-message="{{ message.pk }}">
-        {% if message.author %}{% avatar message.author.get_username %}{% endif %}
+        {% if message.author %}{% account_avatar message.author %}{% endif %}
         <article>
           <header>
             <strong>{{ message.author.get_username|default:"Silinmiş hesap" }}</strong>

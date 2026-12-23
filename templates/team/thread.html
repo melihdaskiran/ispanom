@@ -2,7 +2,7 @@
 <div class="thread-list" aria-live="polite">
   {% for item in entries %}
     <article>
-      <div class="team-row">{% avatar item.author.username|default:"?" %}<strong class="grow">{{ item.author.username|default:"Eski üye" }}</strong><small>{{ item.created_at|elapsed }}</small></div>
+      <div class="team-row">{% account_avatar item.author %}<strong class="grow">{{ item.author.username|default:"Eski üye" }}</strong><small>{{ item.created_at|elapsed }}</small></div>
       {% if item.body %}<p>{{ item.body|linebreaksbr }}</p>{% endif %}
       {% if item.filename %}
         <a class="attachment" href="{% url 'download' item.pk %}">{% icon 'paperclip' %}<span>{{ item.filename }} · {{ item.size|filesizeformat }}</span>{% icon 'download' %}</a>

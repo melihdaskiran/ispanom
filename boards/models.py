@@ -129,6 +129,13 @@ class Membership(models.Model):
         ]
 
 
+class AccountPhoto(models.Model):
+    user = models.OneToOneField(
+        settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="account_photo"
+    )
+    content = models.BinaryField()
+
+
 class ChatMessage(models.Model):
     space = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="chat_messages")
     author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
