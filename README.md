@@ -72,6 +72,12 @@ Pano başlığının yanındaki **… → Aktivite geçmişi** menüsünden değ
 
 Üyelik kaldırıldığında kullanıcının o alandaki kart atamaları ve bildirimleri temizlenir. Eski yorumlar ve dosyalar kartlarda kalır. Atama bildirimleri görevi alan kişiye, yorum ve ek bildirimleri işlemi yapan dışındaki üyelere gider. Bildirim merkezi son 100 hareketi ve bekleyen davetleri gösterir.
 
+### Ekip sohbeti
+
+Çalışma alanındaki **Ekip sohbeti** düğmesiyle ortak sohbete gir. Paylaşılan panonun üç nokta menüsünden de sohbeti açabilirsin. Alan sahibi, yöneticiler ve editörler metin mesajı gönderebilir. Görüntüleyiciler mesajları okuyabilir. Bekleyen davetliler, daveti kabul edene kadar sohbete erişemez.
+
+Yeni mesajlar açık sohbette otomatik görünür. Önceki mesajları **Daha eski mesajlar** bağlantısından açabilirsin. Sohbet geçmişi çalışma alanına bağlıdır ve aynı İşPanom kurulumunu kullanan üyeler arasında paylaşılır.
+
 ### Canlı güncellemeler ve dosyalar
 
 - Oturum açmış kullanıcılar için çalışma alanı, pano ve bildirim güncellemeleri sunucudan gönderilen olaylarla (SSE) iletilir. Sunucu değişiklikleri yaklaşık 1,5 saniyede bir kontrol eder. Akışı desteklemeyen bağlantılarda tarayıcı 3,5 saniye aralıkla sorgular.

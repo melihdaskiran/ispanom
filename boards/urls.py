@@ -1,6 +1,6 @@
 from django.urls import path
 
-from . import history, live, team, timers, views
+from . import chat, history, live, team, timers, views
 
 urlpatterns = [
     path("zaman/", timers.timer, name="timer"),
@@ -8,6 +8,7 @@ urlpatterns = [
     path("canli/", live.events, name="events"),
     path("alanlar/", team.spaces, name="spaces"),
     path("alanlar/<int:pk>/", team.space_detail, name="space"),
+    path("alanlar/<int:pk>/sohbet/", chat.room, name="space_chat"),
     path("alanlar/<int:pk>/davet/", team.invite, name="invite"),
     path("alanlar/<int:pk>/ayril/", team.leave_space, name="leave_space"),
     path("alanlar/<int:pk>/uye/<int:member_id>/", team.change_member, name="member"),

@@ -5,7 +5,10 @@
 {% block content %}
   <header class="toolbar">
     <div><a class="crumb" href="{% url 'spaces' %}">{% icon 'arrow-left' %} Çalışma alanları</a><h1>{{ space.name }}</h1></div>
-    {% if admin %}<a class="btn primary" data-dialog href="{% url 'board_create' %}?space={{ space.pk }}">{% icon 'plus' %} Yeni pano</a>{% endif %}
+    <div class="team-actions">
+      <a class="btn glass" href="{% url 'space_chat' space.pk %}">{% icon 'message-circle' %} Ekip sohbeti</a>
+      {% if admin %}<a class="btn primary" data-dialog href="{% url 'board_create' %}?space={{ space.pk }}">{% icon 'plus' %} Yeni pano</a>{% endif %}
+    </div>
   </header>
   <div class="team-grid" data-space="{{ space.pk }}" data-revision="{{ space.revision }}" data-admin="{{ admin|yesno:'yes,no' }}">
     <div class="stack">

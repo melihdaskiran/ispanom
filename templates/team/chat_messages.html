@@ -1,0 +1,25 @@
+{% load studio %}
+<div class="chat-window" data-latest="{{ latest }}">
+  {% if older or past %}
+    <nav class="chat-history-links" aria-label="Sohbet sayfaları">
+      {% if older %}<a href="?before={{ older }}">Daha eski mesajlar</a>{% endif %}
+      {% if past %}<a href="{% url 'space_chat' space.pk %}">Son mesajlara dön</a>{% endif %}
+    </nav>
+  {% endif %}
+  <ol class="chat-messages" aria-label="Mesajlar">
+    {% for message in messages_in_chat %}
+      <li class="chat-message{% if message.author_id == user.pk %} own{% endif %}" data-message="{{ message.pk }}">
+        {% if message.author %}{% avatar message.author.get_username %}{% endif %}
+        <article>
+          <header>
+            <strong>{{ message.author.get_username|default:"Silinmiş hesap" }}</strong>
+            <time datetime="{{ message.created_at|date:'c' }}">{{ message.created_at|date:"j M H:i" }}</time>
+          </header>
+          <p>{{ message.body }}</p>
+        </article>
+      </li>
+    {% empty %}
+      <li class="chat-empty">{% if past %}Daha eski mesaj yok.{% else %}Henüz mesaj yok.{% endif %}</li>
+    {% endfor %}
+  </ol>
+</div>

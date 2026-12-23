@@ -13,7 +13,7 @@
   <script defer src="{% static 'ispanom/site.js' %}?v=team-1"></script>
   <link rel="stylesheet" href="{% static 'ispanom/team.css' %}?v=team-1">
   <link rel="stylesheet" href="{% static 'ispanom/theme.css' %}">
-  {% if user.is_authenticated %}<script defer src="{% static 'ispanom/live.js' %}?v=team-1"></script>{% endif %}
+  {% if user.is_authenticated %}<script defer src="{% static 'ispanom/live.js' %}?v=chat-1"></script>{% endif %}
   {% if user.is_authenticated or request.session.guest_workspace %}
     <link rel="stylesheet" href="{% static 'ispanom/timer.css' %}">
     <script defer src="{% static 'ispanom/timer.js' %}"></script>

@@ -1,0 +1,39 @@
+{% extends "base.html" %}
+{% load static studio %}
+{% block title %}Ekip sohbeti · {{ space.name }} | İşPanom{% endblock %}
+{% block main_class %}workspace team-page chat-page{% endblock %}
+{% block scripts %}
+  <link rel="stylesheet" href="{% static 'ispanom/chat.css' %}">
+  <script defer src="{% static 'ispanom/chat.js' %}"></script>
+{% endblock %}
+{% block content %}
+  <header class="toolbar">
+    <div>
+      <a class="crumb" href="{% url 'space' space.pk %}">{% icon 'arrow-left' %} {{ space.name }}</a>
+      <h1>Ekip sohbeti</h1>
+    </div>
+  </header>
+  <section class="panel chat-panel" data-chat="{{ space.pk }}" data-past="{{ past|yesno:'yes,no' }}"
+           data-exit="{% url 'spaces' %}">
+    <div class="chat-feed" tabindex="0" aria-label="Sohbet geçmişi">
+      {% include "team/chat_messages.html" %}
+    </div>
+    {% if not past %}
+      <button type="button" class="btn secondary chat-unread" hidden>Yeni mesajlara git ↓</button>
+    {% endif %}
+    {% if not past %}
+      <form class="chat-form" action="{% url 'space_chat' space.pk %}" method="post"{% if not can_write %} hidden{% endif %}>
+        {% csrf_token %}
+        <div class="field">
+          <label for="{{ form.body.id_for_label }}">{{ form.body.label }}</label>
+          {{ form.body }}
+          {{ form.body.errors }}
+        </div>
+        <button class="btn primary" type="submit">{% icon 'send' %} Gönder</button>
+      </form>
+      <p class="chat-error" role="alert" hidden></p>
+      <p class="chat-readonly"{% if can_write %} hidden{% endif %}>Görüntüleyici rolüyle ekip mesajlarını okuyabilirsin.</p>
+    {% endif %}
+    <p id="chat-status" class="sr" role="status"></p>
+  </section>
+{% endblock %}

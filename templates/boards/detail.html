@@ -25,6 +25,7 @@
         {% if admin %}<a href="{% url 'board_edit' board.pk %}" data-dialog>{% icon 'square-pen' %} Panoyu düzenle</a>{% endif %}
         {% if editable %}<a href="{% url 'column_create' board.pk %}" data-dialog>{% icon 'columns-3' %} Sütun ekle</a>{% endif %}
         <a href="{% url 'board_team' board.pk %}" data-dialog>{% icon 'users' %} Ekip ve paylaşım</a>
+        {% if board.space_id %}<a href="{% url 'space_chat' board.space_id %}">{% icon 'message-circle' %} Ekip sohbeti</a>{% endif %}
         <a href="{% url 'board_history' board.pk %}">{% icon 'history' %} Aktivite geçmişi</a>
         <button type="button" data-background aria-pressed="false">{% icon 'image' %} Sade arka plan</button>
       </div>

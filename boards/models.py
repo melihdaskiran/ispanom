@@ -129,6 +129,16 @@ class Membership(models.Model):
         ]
 
 
+class ChatMessage(models.Model):
+    space = models.ForeignKey(Workspace, on_delete=models.CASCADE, related_name="chat_messages")
+    author = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)
+    body = models.CharField(max_length=2000)
+    created_at = models.DateTimeField(auto_now_add=True)
+
+    class Meta:
+        indexes = [models.Index(fields=["space", "-id"])]
+
+
 class BoardEvent(models.Model):
     board = models.ForeignKey(Board, on_delete=models.CASCADE, related_name="events")
     actor = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.SET_NULL, null=True)

@@ -7,6 +7,8 @@
   const space = document.querySelector("[data-space]");
   if (space) url.searchParams.set("space", space.dataset.space);
   const inbox = document.querySelector("#inbox");
+  const chat = document.querySelector("[data-chat]");
+  if (chat) url.searchParams.set("chat", chat.dataset.chat);
   let inboxKey;
   let stream, timer, watchdog;
   let lastState, refreshing = false;
@@ -37,6 +39,7 @@
     lastState = state;
     badge.textContent = state.count;
     badge.hidden = !state.count;
+    if (chat) chat.dispatchEvent(new CustomEvent("chat-update", {detail: state.chat}));
     if (refreshing) return;
     refreshing = true;
     try {

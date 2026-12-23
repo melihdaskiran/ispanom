@@ -57,6 +57,7 @@
       <p>Bu çalışma alanındaki tüm panoları ekibinle paylaşıyorsun. Davetleri ve üyelikleri yöneticiler düzenler.</p>
     {% endif %}
     <section id="members">{% include 'team/members.html' %}</section>
+    <a class="space-link" href="{% url 'space_chat' space.pk %}">Ekip sohbeti {% icon 'message-circle' %}</a>
     <a class="space-link" href="{% url 'space' space.pk %}">Çalışma alanını aç {% icon 'arrow-right' %}</a>
   {% endif %}
 </section>
